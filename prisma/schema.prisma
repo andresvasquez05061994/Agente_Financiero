@@ -1,0 +1,369 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleCode {
+  admin
+  financial_engineer
+  sales
+  viewer
+}
+
+enum TemplateStatus {
+  draft
+  active
+  archived
+  approved
+  locked
+}
+
+enum IndustryCode {
+  technology
+  logistics
+  auto_insurance_us
+}
+
+enum ScenarioKind {
+  base
+  conservative
+  optimistic
+  aggressive_commercial
+  custom
+}
+
+enum ApprovalStatus {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+enum DocumentKind {
+  support
+  proposal
+  export
+  other
+}
+
+model User {
+  id             String           @id @default(cuid())
+  email          String           @unique
+  name           String
+  role           RoleCode         @default(financial_engineer)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  templates      IndustryTemplate[] @relation("TemplateAuthor")
+  approvals      ApprovalRequest[] @relation("ApprovalRequester")
+  decisions      ApprovalRequest[] @relation("ApprovalDecider")
+  auditLogs      AuditLog[]
+}
+
+model Client {
+  id            String         @id @default(cuid())
+  name          String
+  industryCode  IndustryCode?
+  segment       String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  opportunities Opportunity[]
+  documents     CommercialDocument[]
+  costModels    CostModel[]
+}
+
+model Opportunity {
+  id          String       @id @default(cuid())
+  clientId    String
+  client      Client       @relation(fields: [clientId], references: [id])
+  name        String
+  stage       String       @default("modeling")
+  owner       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  costModels  CostModel[]
+  documents   CommercialDocument[]
+}
+
+/// Plantilla maestra versionable por industria
+model IndustryTemplate {
+  id            String         @id @default(cuid())
+  code          String
+  name          String
+  industryCode  IndustryCode
+  subIndustry   String?
+  useCase       String?
+  segment       String?
+  status        TemplateStatus @default(draft)
+  version       Int            @default(1)
+  parentId      String?
+  parent        IndustryTemplate?  @relation("TemplateVersions", fields: [parentId], references: [id])
+  versions      IndustryTemplate[] @relation("TemplateVersions")
+  changeReason  String?
+  authorId      String?
+  author        User?          @relation("TemplateAuthor", fields: [authorId], references: [id])
+  approvedAt    DateTime?
+  lockedAt      DateTime?
+  tags          String[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  sections      TemplateSection[]
+  assumptionSets AssumptionSet[]
+  costModels    CostModel[]
+  documents     CommercialDocument[]
+
+  @@unique([code, version])
+  @@index([industryCode, status])
+}
+
+model TemplateSection {
+  id          String           @id @default(cuid())
+  templateId  String
+  template    IndustryTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  kind        String
+  title       String
+  sortOrder   Int              @default(0)
+  payload     Json
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+}
+
+model AssumptionSet {
+  id          String           @id @default(cuid())
+  templateId  String?
+  template    IndustryTemplate? @relation(fields: [templateId], references: [id])
+  costModelId String?
+  costModel   CostModel?       @relation(fields: [costModelId], references: [id])
+  name        String
+  isActive    Boolean          @default(false)
+  version     Int              @default(1)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  items       AssumptionItem[]
+}
+
+model AssumptionItem {
+  id              String        @id @default(cuid())
+  assumptionSetId String
+  assumptionSet   AssumptionSet @relation(fields: [assumptionSetId], references: [id], onDelete: Cascade)
+  code            String
+  label           String
+  value           Json
+  unit            String?
+  source          String?
+  owner           String?
+  isCritical      Boolean       @default(false)
+  notes           String?
+}
+
+model CostModel {
+  id              String           @id @default(cuid())
+  name            String
+  templateId      String?
+  template        IndustryTemplate? @relation(fields: [templateId], references: [id])
+  clientId        String?
+  client          Client?          @relation(fields: [clientId], references: [id])
+  opportunityId   String?
+  opportunity     Opportunity?     @relation(fields: [opportunityId], references: [id])
+  industryCode    IndustryCode
+  expectedVolume  Float            @default(1)
+  contractMonths  Int              @default(12)
+  status          TemplateStatus   @default(draft)
+  currentVersion  Int              @default(1)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  components      CostComponent[]
+  pricingRules    PricingRule[]
+  discountRules   DiscountRule[]
+  packages        PackageDefinition[]
+  scenarios       Scenario[]
+  versions        ModelVersion[]
+  assumptionSets  AssumptionSet[]
+  commercialTables CommercialTable[]
+  documents       CommercialDocument[]
+  sensitivityRuns SensitivityRun[]
+  approvalRequests ApprovalRequest[]
+}
+
+model CostComponent {
+  id             String    @id @default(cuid())
+  costModelId    String
+  costModel      CostModel @relation(fields: [costModelId], references: [id], onDelete: Cascade)
+  category       String
+  subcategory    String?
+  label          String
+  amount         Decimal   @db.Decimal(18, 4)
+  behavior       String
+  nature         String
+  timing         String
+  frequency      String
+  unit           String?
+  driverCode     String?
+  driverQuantity Float?
+  ratePerDriver  Decimal?  @db.Decimal(18, 6)
+  fixedPortion   Decimal?  @db.Decimal(18, 4)
+  variablePortion Decimal? @db.Decimal(18, 6)
+  stepSize       Float?
+  stepCost       Decimal?  @db.Decimal(18, 4)
+  source         String?
+  owner          String?
+  notes          String?
+  tags           String[]
+  sortOrder      Int       @default(0)
+}
+
+model PricingRule {
+  id               String    @id @default(cuid())
+  costModelId      String
+  costModel        CostModel @relation(fields: [costModelId], references: [id], onDelete: Cascade)
+  method           String
+  markup           Float?
+  targetMargin     Float?
+  listPriceOverride Decimal? @db.Decimal(18, 4)
+  fixedFee         Decimal?  @db.Decimal(18, 4)
+  variableRate     Decimal?  @db.Decimal(18, 6)
+  volumeTiers      Json?
+  slaUplift        Float     @default(0)
+  complexityUplift Float     @default(0)
+  riskUplift       Float     @default(0)
+  marginFloor      Float     @default(0.2)
+  discountCeiling  Float     @default(0.15)
+  roundingRule     String    @default("nearest_1")
+  isActive         Boolean   @default(true)
+}
+
+model DiscountRule {
+  id               String    @id @default(cuid())
+  costModelId      String
+  costModel        CostModel @relation(fields: [costModelId], references: [id], onDelete: Cascade)
+  label            String
+  type             String
+  value            Float
+  mode             String
+  requiresApproval Boolean   @default(false)
+  sortOrder        Int       @default(0)
+}
+
+model PackageDefinition {
+  id          String    @id @default(cuid())
+  costModelId String
+  costModel   CostModel @relation(fields: [costModelId], references: [id], onDelete: Cascade)
+  code        String
+  name        String
+  description String?
+  listPrice   Decimal   @db.Decimal(18, 4)
+  inclusions  Json?
+}
+
+/// Escenarios almacenan deltas JSON sobre la base
+model Scenario {
+  id          String       @id @default(cuid())
+  costModelId String
+  costModel   CostModel    @relation(fields: [costModelId], references: [id], onDelete: Cascade)
+  kind        ScenarioKind
+  name        String
+  deltas      Json
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model SensitivityRun {
+  id          String    @id @default(cuid())
+  costModelId String
+  costModel   CostModel @relation(fields: [costModelId], references: [id], onDelete: Cascade)
+  mode        String
+  parameters  Json
+  results     Json
+  createdAt   DateTime  @default(now())
+}
+
+model ModelVersion {
+  id            String    @id @default(cuid())
+  costModelId   String
+  costModel     CostModel @relation(fields: [costModelId], references: [id], onDelete: Cascade)
+  version       Int
+  snapshot      Json
+  changeReason  String?
+  status        TemplateStatus @default(draft)
+  lockedAt      DateTime?
+  createdAt     DateTime  @default(now())
+  commercialTables CommercialTable[]
+  documents     CommercialDocument[]
+  approvalRequests ApprovalRequest[]
+
+  @@unique([costModelId, version])
+}
+
+model CommercialTable {
+  id             String    @id @default(cuid())
+  costModelId    String
+  costModel      CostModel @relation(fields: [costModelId], references: [id], onDelete: Cascade)
+  modelVersionId String
+  modelVersion   ModelVersion @relation(fields: [modelVersionId], references: [id])
+  kind           String
+  title          String
+  headers        Json
+  rows           Json
+  footnotes      Json?
+  createdAt      DateTime  @default(now())
+}
+
+model CommercialDocument {
+  id             String           @id @default(cuid())
+  name           String
+  kind           DocumentKind     @default(support)
+  storageKey     String
+  mimeType       String?
+  sizeBytes      Int?
+  tags           String[]
+  industryCode   IndustryCode?
+  clientId       String?
+  client         Client?          @relation(fields: [clientId], references: [id])
+  opportunityId  String?
+  opportunity    Opportunity?     @relation(fields: [opportunityId], references: [id])
+  templateId     String?
+  template       IndustryTemplate? @relation(fields: [templateId], references: [id])
+  costModelId    String?
+  costModel      CostModel?       @relation(fields: [costModelId], references: [id])
+  modelVersionId String?
+  modelVersion   ModelVersion?    @relation(fields: [modelVersionId], references: [id])
+  frozen         Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+model ApprovalRequest {
+  id             String         @id @default(cuid())
+  costModelId    String
+  costModel      CostModel      @relation(fields: [costModelId], references: [id], onDelete: Cascade)
+  modelVersionId String?
+  modelVersion   ModelVersion?  @relation(fields: [modelVersionId], references: [id])
+  requesterId    String?
+  requester      User?          @relation("ApprovalRequester", fields: [requesterId], references: [id])
+  deciderId      String?
+  decider        User?          @relation("ApprovalDecider", fields: [deciderId], references: [id])
+  status         ApprovalStatus @default(pending)
+  reason         String
+  payload        Json?
+  decidedAt      DateTime?
+  createdAt      DateTime       @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String
+  before     Json?
+  after      Json?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

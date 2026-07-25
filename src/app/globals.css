@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+:root {
+  /* Color — neutros consultivos, acento controlado */
+  --color-bg: #f3f2ef;
+  --color-bg-elevated: #fafaf8;
+  --color-surface: #ffffff;
+  --color-ink: #1a1c1e;
+  --color-ink-secondary: #3d4248;
+  --color-ink-muted: #6b7178;
+  --color-border: #d9d6d0;
+  --color-border-strong: #b8b3aa;
+  --color-accent: #1f4b3f;
+  --color-accent-hover: #16382f;
+  --color-accent-subtle: #e6efec;
+  --color-warning: #8a5a12;
+  --color-warning-bg: #f7efd9;
+  --color-danger: #8b2e2e;
+  --color-danger-bg: #f6e8e8;
+  --color-success: #1f5c3a;
+  --color-success-bg: #e7f2eb;
+  --color-info: #2a4a6b;
+  --color-info-bg: #e8eef5;
+  --color-sidebar: #14181c;
+  --color-sidebar-text: #d7dbe0;
+  --color-sidebar-muted: #8b939c;
+  --color-sidebar-active: #24302c;
+  --color-table-header: #eceae5;
+  --color-table-row-hover: #f6f5f2;
+  --color-table-freeze: #f0eeea;
+
+  /* Typography */
+  --font-sans: var(--font-poppins), "Segoe UI", sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.125rem;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --tracking-tight: -0.01em;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Radius — sobrio, casi angular */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+
+  /* Shadows — mínimas */
+  --shadow-sm: 0 1px 2px rgba(20, 24, 28, 0.04);
+  --shadow-md: 0 2px 8px rgba(20, 24, 28, 0.06);
+  --shadow-panel: 0 0 0 1px var(--color-border), 0 8px 24px rgba(20, 24, 28, 0.08);
+
+  /* Borders */
+  --border-width: 1px;
+}
+
+@theme inline {
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-ink);
+  --font-sans: var(--font-poppins);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-poppins), "Poppins", sans-serif;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "tnum" 1;
+}
+
+input,
+select,
+textarea,
+button {
+  font-family: inherit;
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  padding: 0.5rem 0.75rem;
+  font-size: 13px;
+  outline: none;
+  color: var(--color-ink);
+}
+
+.field:focus {
+  border-color: var(--color-accent);
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 0% 0%, rgba(31, 75, 63, 0.05), transparent 55%),
+    linear-gradient(180deg, #f7f6f3 0%, var(--color-bg) 40%, #efece7 100%);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::selection {
+  background: var(--color-accent-subtle);
+  color: var(--color-ink);
+}
+
+/* Tablas densas consultivas */
+.meridian-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+}
+
+.meridian-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-table-header);
+  color: var(--color-ink-secondary);
+  font-weight: 560;
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--color-border-strong);
+  white-space: nowrap;
+}
+
+.meridian-table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.meridian-table tbody tr:hover td {
+  background: var(--color-table-row-hover);
+}
+
+.meridian-table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.meridian-table .freeze-col {
+  position: sticky;
+  left: 0;
+  background: var(--color-table-freeze);
+  z-index: 1;
+}
