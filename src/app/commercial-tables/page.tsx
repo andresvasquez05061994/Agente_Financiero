@@ -35,16 +35,18 @@ export default function CommercialTablesPage() {
       project.pricing.contractMonths ?? 12,
     );
     const pricing = calculatePricing(cost, project.pricing);
+    const currency = project.currency || "USD";
     return [
       buildInvestmentSummary(
         versionRef,
         cost,
         pricing,
         project.clientName || project.title || "Cliente",
+        currency,
       ),
-      buildCostStructure(versionRef, cost),
-      buildPricingWaterfallTable(versionRef, pricing),
-      buildExecutiveProfitability(versionRef, cost, pricing),
+      buildCostStructure(versionRef, cost, currency),
+      buildPricingWaterfallTable(versionRef, pricing, currency),
+      buildExecutiveProfitability(versionRef, cost, pricing, currency),
     ];
   }, [project, validation?.ok]);
 

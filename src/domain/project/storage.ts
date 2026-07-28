@@ -3,13 +3,20 @@ import type { UserProject } from "./types";
 const KEY = "meridian.userProjects.v1";
 const ACTIVE_KEY = "meridian.activeProjectId";
 
+function normalizeProject(p: UserProject): UserProject {
+  return {
+    ...p,
+    currency: p.currency === "COP" ? "COP" : "USD",
+  };
+}
+
 export function listProjects(): UserProject[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as UserProject[];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.map(normalizeProject) : [];
   } catch {
     return [];
   }

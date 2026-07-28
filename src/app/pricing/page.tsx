@@ -66,11 +66,17 @@ export default function PricingPage() {
             items={[
               {
                 label: "Precio lista",
-                value: formatMoney(computed.pricing.listPrice),
+                value: formatMoney(
+                  computed.pricing.listPrice,
+                  project.currency || "USD",
+                ),
               },
               {
                 label: "Precio neto",
-                value: formatMoney(computed.pricing.netPrice),
+                value: formatMoney(
+                  computed.pricing.netPrice,
+                  project.currency || "USD",
+                ),
               },
               {
                 label: "Margen bruto",
@@ -91,7 +97,7 @@ export default function PricingPage() {
             ]}
           />
           <div className="grid gap-4 xl:grid-cols-2">
-            <Panel title="Waterfall">
+            <Panel title="Cascada de descuentos">
               <table className="meridian-table">
                 <thead>
                   <tr>
@@ -104,20 +110,28 @@ export default function PricingPage() {
                   {computed.pricing.waterfall.map((w) => (
                     <tr key={w.label + String(w.amount)}>
                       <td className="freeze-col">{w.label}</td>
-                      <td className="numeric">{formatMoney(w.amount)}</td>
                       <td className="numeric">
-                        {w.delta === 0 ? "—" : formatMoney(w.delta)}
+                        {formatMoney(w.amount, project.currency || "USD")}
+                      </td>
+                      <td className="numeric">
+                        {w.delta === 0
+                          ? "—"
+                          : formatMoney(w.delta, project.currency || "USD")}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </Panel>
-            <Panel title="Parámetros usados (tus datos)">
+            <Panel title={`Parámetros usados · ${project.currency || "USD"}`}>
               <dl className="space-y-2 text-[13px]">
                 <div className="flex justify-between">
                   <dt className="text-[var(--color-ink-muted)]">Método</dt>
                   <dd>{project.pricing?.method}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[var(--color-ink-muted)]">Moneda</dt>
+                  <dd>{project.currency || "USD"}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-[var(--color-ink-muted)]">Volumen</dt>
@@ -128,7 +142,10 @@ export default function PricingPage() {
                 <div className="flex justify-between">
                   <dt className="text-[var(--color-ink-muted)]">Costo total</dt>
                   <dd className="tabular-nums">
-                    {formatMoney(computed.cost.totalCost)}
+                    {formatMoney(
+                      computed.cost.totalCost,
+                      project.currency || "USD",
+                    )}
                   </dd>
                 </div>
                 <div className="flex justify-between">

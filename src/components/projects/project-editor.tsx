@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { Trash2 } from "lucide-react";
 import type { PricingConfigInput } from "@/domain/types";
 import type { TechnicalResource } from "@/domain/solution-intake/types";
 import {
@@ -22,31 +23,15 @@ import { Panel } from "@/components/ui/panel";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { WarningBanner } from "@/components/ui/warning-banner";
 import { formatMoney } from "@/lib/utils";
-
-const behaviors = ["fixed", "variable", "semi_variable", "stepped"] as const;
-const natures = [
-  "direct",
-  "indirect",
-  "third_party",
-  "overhead",
-  "contingency",
-] as const;
-const timings = ["one_time", "recurring"] as const;
-const frequencies = [
-  "one_time",
-  "monthly",
-  "quarterly",
-  "annual",
-  "per_unit",
-  "per_contract",
-] as const;
-const methods = [
-  "cost_plus",
-  "target_margin",
-  "hybrid_fixed_variable",
-  "volume",
-  "package",
-] as const;
+import {
+  BEHAVIOR_OPTIONS,
+  CURRENCY_OPTIONS,
+  FREQUENCY_OPTIONS,
+  NATURE_OPTIONS,
+  PRICING_METHOD_OPTIONS,
+  TIMING_OPTIONS,
+  type ProjectCurrency,
+} from "@/lib/costing-labels";
 
 function projectToBlueprint(project: UserProject): SolutionBlueprint {
   return {
@@ -72,10 +57,14 @@ function projectToBlueprint(project: UserProject): SolutionBlueprint {
 }
 
 export function ProjectEditor({ initial }: { initial: UserProject }) {
-  const [project, setProject] = useState(initial);
+  const [project, setProject] = useState<UserProject>({
+    ...initial,
+    currency: initial.currency === "COP" ? "COP" : "USD",
+  });
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [messages, setMessages] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const currency = project.currency || "USD";
 
   const costingCheck = useMemo(
     () => validateProjectForCosting(project),
@@ -105,6 +94,44 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
       resources: project.resources.map((r) =>
         r.id === id ? { ...r, ...next } : r,
       ),
+    });
+  }
+
+  function addResource() {
+    patch({
+      resources: [
+        ...project.resources,
+        {
+          id: `res-${Date.now()}`,
+          name: "",
+          category: "",
+          resourceType: "other",
+          unit: "",
+          estimatedQuantity: 0,
+          unitCostEstimate: 0,
+          behavior: "fixed",
+          nature: "direct",
+          timing: "recurring",
+          frequency: "monthly",
+          confidence: "low",
+          rationale: "Agregado por el usuario",
+          editable: true,
+        },
+      ],
+    });
+  }
+
+  function removeResource(id: string) {
+    const target = project.resources.find((r) => r.id === id);
+    const label = target?.name?.trim() || "este concepto";
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(`¿Eliminar el concepto «${label}» de la plantilla?`)
+    ) {
+      return;
+    }
+    patch({
+      resources: project.resources.filter((x) => x.id !== id),
     });
   }
 
@@ -219,6 +246,21 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
               </option>
             </select>
           </Field>
+          <Field label="Moneda *">
+            <select
+              className="field"
+              value={currency}
+              onChange={(e) =>
+                patch({ currency: e.target.value as ProjectCurrency })
+              }
+            >
+              {CURRENCY_OPTIONS.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Field label="Caso de uso">
             <input
               className="field"
@@ -246,12 +288,12 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
         </div>
         <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
           <StatusBadge>
-            {project.resources.length} recursos · estimado capturado{" "}
-            {formatMoney(total)}
+            {project.resources.length} conceptos ·{" "}
+            {formatMoney(total, currency)} · {currency}
           </StatusBadge>
           {savedMsg ? <StatusBadge tone="success">{savedMsg}</StatusBadge> : null}
           <StatusBadge tone={costingCheck.ok ? "success" : "warning"}>
-            Costing: {costingCheck.ok ? "listo" : "incompleto"}
+            Costeo: {costingCheck.ok ? "listo" : "incompleto"}
           </StatusBadge>
           <StatusBadge tone={pricingCheck.ok ? "success" : "warning"}>
             Pricing: {pricingCheck.ok ? "listo" : "incompleto"}
@@ -279,36 +321,11 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
       />
 
       <Panel
-        title="Recursos de costo"
-        description="Estructura validada por cobertura arquitectónica. Cantidad y costo unitario los capturas tú; un dominio omitido distorsiona el margen del negocio."
+        title="Plantilla de costeo"
+        description={`Conceptos en ${currency}. Agrega o elimina filas. Cantidad y costo unitario los capturas tú.`}
         actions={
-          <Button
-            variant="secondary"
-            onClick={() =>
-              patch({
-                resources: [
-                  ...project.resources,
-                  {
-                    id: `res-${Date.now()}`,
-                    name: "",
-                    category: "",
-                    resourceType: "other",
-                    unit: "",
-                    estimatedQuantity: 0,
-                    unitCostEstimate: 0,
-                    behavior: "fixed",
-                    nature: "direct",
-                    timing: "recurring",
-                    frequency: "monthly",
-                    confidence: "low",
-                    rationale: "Agregado por el usuario",
-                    editable: true,
-                  },
-                ],
-              })
-            }
-          >
-            + Recurso
+          <Button variant="secondary" onClick={addResource}>
+            + Agregar concepto
           </Button>
         }
       >
@@ -316,26 +333,29 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
           <table className="meridian-table">
             <thead>
               <tr>
-                <th>Recurso *</th>
+                <th>Concepto *</th>
                 <th>Categoría *</th>
                 <th>Unidad *</th>
                 <th>Cantidad *</th>
-                <th>Costo unit. *</th>
-                <th>Total</th>
-                <th>Comport.</th>
+                <th>Costo unit. ({currency}) *</th>
+                <th>Total ({currency})</th>
+                <th>Comportamiento</th>
                 <th>Naturaleza</th>
-                <th>Timing</th>
-                <th>Freq.</th>
+                <th>Temporalidad</th>
+                <th>Frecuencia</th>
                 <th>Driver</th>
-                <th></th>
+                <th className="sticky-action">Acción</th>
               </tr>
             </thead>
             <tbody>
               {!project.resources.length ? (
                 <tr>
-                  <td colSpan={12} className="py-8 text-center text-[var(--color-ink-muted)]">
-                    Sin recursos. Agrégalos manualmente o genera estructura desde
-                    Soluciones IA (sin montos).
+                  <td
+                    colSpan={12}
+                    className="py-8 text-center text-[var(--color-ink-muted)]"
+                  >
+                    Sin conceptos. Usa «+ Agregar concepto» o genera estructura
+                    desde Nuevo proyecto (sin montos).
                   </td>
                 </tr>
               ) : (
@@ -345,7 +365,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                       <input
                         className="w-full bg-transparent outline-none"
                         value={r.name}
-                        placeholder="Nombre"
+                        placeholder="Nombre del concepto"
                         onChange={(e) =>
                           updateResource(r.id, { name: e.target.value })
                         }
@@ -355,6 +375,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                       <input
                         className="w-28 bg-transparent outline-none"
                         value={r.category}
+                        placeholder="Categoría"
                         onChange={(e) =>
                           updateResource(r.id, { category: e.target.value })
                         }
@@ -364,6 +385,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                       <input
                         className="w-20 bg-transparent outline-none"
                         value={r.unit}
+                        placeholder="ej. FTE"
                         onChange={(e) =>
                           updateResource(r.id, { unit: e.target.value })
                         }
@@ -398,7 +420,10 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                       />
                     </td>
                     <td className="numeric">
-                      {formatMoney(r.estimatedQuantity * r.unitCostEstimate)}
+                      {formatMoney(
+                        r.estimatedQuantity * r.unitCostEstimate,
+                        currency,
+                      )}
                     </td>
                     <td>
                       <select
@@ -411,9 +436,9 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                           })
                         }
                       >
-                        {behaviors.map((b) => (
-                          <option key={b} value={b}>
-                            {b}
+                        {BEHAVIOR_OPTIONS.map((b) => (
+                          <option key={b.value} value={b.value}>
+                            {b.label}
                           </option>
                         ))}
                       </select>
@@ -424,13 +449,14 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                         value={r.nature}
                         onChange={(e) =>
                           updateResource(r.id, {
-                            nature: e.target.value as TechnicalResource["nature"],
+                            nature: e.target
+                              .value as TechnicalResource["nature"],
                           })
                         }
                       >
-                        {natures.map((b) => (
-                          <option key={b} value={b}>
-                            {b}
+                        {NATURE_OPTIONS.map((b) => (
+                          <option key={b.value} value={b.value}>
+                            {b.label}
                           </option>
                         ))}
                       </select>
@@ -441,13 +467,14 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                         value={r.timing}
                         onChange={(e) =>
                           updateResource(r.id, {
-                            timing: e.target.value as TechnicalResource["timing"],
+                            timing: e.target
+                              .value as TechnicalResource["timing"],
                           })
                         }
                       >
-                        {timings.map((b) => (
-                          <option key={b} value={b}>
-                            {b}
+                        {TIMING_OPTIONS.map((b) => (
+                          <option key={b.value} value={b.value}>
+                            {b.label}
                           </option>
                         ))}
                       </select>
@@ -463,9 +490,9 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                           })
                         }
                       >
-                        {frequencies.map((b) => (
-                          <option key={b} value={b}>
-                            {b}
+                        {FREQUENCY_OPTIONS.map((b) => (
+                          <option key={b.value} value={b.value}>
+                            {b.label}
                           </option>
                         ))}
                       </select>
@@ -474,6 +501,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                       <input
                         className="w-24 bg-transparent outline-none"
                         value={r.driverCode ?? ""}
+                        placeholder="Código"
                         onChange={(e) =>
                           updateResource(r.id, {
                             driverCode: e.target.value || undefined,
@@ -481,19 +509,16 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                         }
                       />
                     </td>
-                    <td>
+                    <td className="sticky-action">
                       <button
                         type="button"
-                        className="text-[11px] text-[var(--color-danger)]"
-                        onClick={() =>
-                          patch({
-                            resources: project.resources.filter(
-                              (x) => x.id !== r.id,
-                            ),
-                          })
-                        }
+                        title="Eliminar concepto"
+                        aria-label={`Eliminar ${r.name || "concepto"}`}
+                        className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1 text-[12px] font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
+                        onClick={() => removeResource(r.id)}
                       >
-                        Quitar
+                        <Trash2 size={14} strokeWidth={1.75} />
+                        Eliminar
                       </button>
                     </td>
                   </tr>
@@ -536,9 +561,10 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
             <thead>
               <tr>
                 <th>Código</th>
-                <th>Label</th>
+                <th>Nombre</th>
                 <th>Unidad</th>
                 <th>Cantidad</th>
+                <th className="sticky-action">Acción</th>
               </tr>
             </thead>
             <tbody>
@@ -600,6 +626,20 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                       }
                     />
                   </td>
+                  <td className="sticky-action">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 text-[12px] text-[var(--color-danger)]"
+                      onClick={() =>
+                        patch({
+                          drivers: project.drivers.filter((x) => x.id !== d.id),
+                        })
+                      }
+                    >
+                      <Trash2 size={14} />
+                      Eliminar
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -608,7 +648,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
 
         <Panel
           title="Pricing (definido por ti)"
-          description="Sin estos parámetros no se genera precio."
+          description={`Parámetros en ${currency}. Sin estos no se genera precio.`}
         >
           <div className="grid gap-3">
             <Field label="Método">
@@ -621,9 +661,9 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                   })
                 }
               >
-                {methods.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
+                {PRICING_METHOD_OPTIONS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
                   </option>
                 ))}
               </select>

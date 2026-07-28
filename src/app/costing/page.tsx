@@ -16,6 +16,7 @@ import {
 } from "@/domain/project/to-engines";
 import { calculateCosting } from "@/domain/engines";
 import { formatMoney, formatPct } from "@/lib/utils";
+import { labelNature } from "@/lib/costing-labels";
 
 export default function CostingPage() {
   const [project, setProject] = useState<UserProject | null>(null);
@@ -80,31 +81,37 @@ export default function CostingPage() {
             <>
               <MetricStrip
                 items={[
-                  { label: "Costo total", value: formatMoney(result.totalCost) },
+                  {
+                    label: "Costo total",
+                    value: formatMoney(result.totalCost, project.currency || "USD"),
+                  },
                   {
                     label: "Costo unitario",
-                    value: formatMoney(result.unitCost),
+                    value: formatMoney(result.unitCost, project.currency || "USD"),
                   },
                   {
                     label: "Mensual recurrente",
-                    value: formatMoney(result.recurringMonthlyCost),
+                    value: formatMoney(
+                      result.recurringMonthlyCost,
+                      project.currency || "USD",
+                    ),
                   },
                   {
                     label: "Anualizado",
-                    value: formatMoney(result.annualCost),
+                    value: formatMoney(result.annualCost, project.currency || "USD"),
                   },
                   {
                     label: "One-time",
-                    value: formatMoney(result.oneTimeCost),
+                    value: formatMoney(result.oneTimeCost, project.currency || "USD"),
                   },
                   {
                     label: "Por contrato",
-                    value: formatMoney(result.contractCost),
+                    value: formatMoney(result.contractCost, project.currency || "USD"),
                   },
                 ]}
               />
               <Panel
-                title={`Composición · ${project.title || "Proyecto"}`}
+                title={`Composición · ${project.title || "Proyecto"} · ${project.currency || "USD"}`}
                 description={
                   project.clientName
                     ? `Cliente: ${project.clientName}`
@@ -127,8 +134,10 @@ export default function CostingPage() {
                         <tr key={c.id}>
                           <td className="freeze-col">{c.label}</td>
                           <td>{c.category}</td>
-                          <td>{c.nature}</td>
-                          <td className="numeric">{formatMoney(c.amount)}</td>
+                          <td>{labelNature(c.nature)}</td>
+                          <td className="numeric">
+                            {formatMoney(c.amount, project.currency || "USD")}
+                          </td>
                           <td className="numeric">
                             {formatPct(c.sharePct / 100)}
                           </td>

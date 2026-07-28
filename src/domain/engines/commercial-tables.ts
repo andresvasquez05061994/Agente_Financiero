@@ -24,10 +24,11 @@ export interface CommercialTableModel {
 }
 
 function money(n: number, currency = "USD"): string {
-  return new Intl.NumberFormat("en-US", {
+  const locale = currency === "COP" ? "es-CO" : "en-US";
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
-    maximumFractionDigits: 0,
+    maximumFractionDigits: currency === "COP" ? 0 : 2,
   }).format(n);
 }
 
@@ -40,6 +41,7 @@ export function buildInvestmentSummary(
   cost: CostResult,
   pricing: PricingResult,
   clientLabel: string,
+  currency = "USD",
 ): CommercialTableModel {
   return {
     kind: "investment_summary",
@@ -47,21 +49,22 @@ export function buildInvestmentSummary(
     versionRef,
     headers: ["Concepto", "Valor"],
     rows: [
-      { cells: ["Inversión one-time", money(cost.oneTimeCost)] },
-      { cells: ["Recurrente mensual", money(cost.recurringMonthlyCost)] },
-      { cells: ["Costo contrato", money(cost.contractCost)] },
-      { cells: ["Precio lista", money(pricing.listPrice)] },
-      { cells: ["Precio neto", money(pricing.netPrice)] },
+      { cells: ["Inversión única", money(cost.oneTimeCost, currency)] },
+      { cells: ["Recurrente mensual", money(cost.recurringMonthlyCost, currency)] },
+      { cells: ["Costo contrato", money(cost.contractCost, currency)] },
+      { cells: ["Precio lista", money(pricing.listPrice, currency)] },
+      { cells: ["Precio neto", money(pricing.netPrice, currency)] },
       { cells: ["Descuento efectivo", pct(pricing.effectiveDiscountPct)] },
       { cells: ["Margen bruto", pct(pricing.grossMarginPct)] },
     ],
-    footnotes: [`Referencia de versión: ${versionRef}`],
+    footnotes: [`Referencia de versión: ${versionRef} · Moneda: ${currency}`],
   };
 }
 
 export function buildCostStructure(
   versionRef: string,
   cost: CostResult,
+  currency = "USD",
 ): CommercialTableModel {
   return {
     kind: "internal_cost_structure",
@@ -73,28 +76,31 @@ export function buildCostStructure(
         c.label,
         c.category,
         c.nature,
-        money(c.amount),
+        money(c.amount, currency),
         `${c.sharePct.toFixed(1)}%`,
       ],
     })),
-    footnotes: [`Total: ${money(cost.totalCost)} · Versión ${versionRef}`],
+    footnotes: [
+      `Total: ${money(cost.totalCost, currency)} · Versión ${versionRef} · ${currency}`,
+    ],
   };
 }
 
 export function buildPricingWaterfallTable(
   versionRef: string,
   pricing: PricingResult,
+  currency = "USD",
 ): CommercialTableModel {
   return {
     kind: "pricing_waterfall",
-    title: "Pricing waterfall",
+    title: "Cascada de pricing",
     versionRef,
     headers: ["Etapa", "Monto", "Delta"],
     rows: pricing.waterfall.map((w) => ({
       cells: [
         w.label,
-        money(w.amount),
-        w.delta === 0 ? "—" : money(w.delta),
+        money(w.amount, currency),
+        w.delta === 0 ? "—" : money(w.delta, currency),
       ],
     })),
   };
@@ -103,6 +109,7 @@ export function buildPricingWaterfallTable(
 export function buildScenarioCompareTable(
   versionRef: string,
   bundles: ScenarioBundle[],
+  currency = "USD",
 ): CommercialTableModel {
   return {
     kind: "scenario_compare",
@@ -119,8 +126,8 @@ export function buildScenarioCompareTable(
     rows: bundles.map((b) => ({
       cells: [
         b.scenario.name,
-        money(b.cost.totalCost),
-        money(b.pricing.netPrice),
+        money(b.cost.totalCost, currency),
+        money(b.pricing.netPrice, currency),
         pct(b.pricing.grossMarginPct),
         b.pricing.breakEvenVolume != null
           ? String(b.pricing.breakEvenVolume)
@@ -137,6 +144,7 @@ export function buildExecutiveProfitability(
   versionRef: string,
   cost: CostResult,
   pricing: PricingResult,
+  currency = "USD",
 ): CommercialTableModel {
   return {
     kind: "executive_profitability",
@@ -144,10 +152,10 @@ export function buildExecutiveProfitability(
     versionRef,
     headers: ["KPI", "Valor"],
     rows: [
-      { cells: ["Costo total", money(cost.totalCost)] },
-      { cells: ["Costo unitario", money(cost.unitCost)] },
-      { cells: ["Precio lista", money(pricing.listPrice)] },
-      { cells: ["Precio neto", money(pricing.netPrice)] },
+      { cells: ["Costo total", money(cost.totalCost, currency)] },
+      { cells: ["Costo unitario", money(cost.unitCost, currency)] },
+      { cells: ["Precio lista", money(pricing.listPrice, currency)] },
+      { cells: ["Precio neto", money(pricing.netPrice, currency)] },
       { cells: ["Margen bruto", pct(pricing.grossMarginPct)] },
       { cells: ["Margen de contribución", pct(pricing.contributionMarginPct)] },
       { cells: ["Margen operativo", pct(pricing.operatingMarginPct)] },
@@ -164,7 +172,7 @@ export function buildExecutiveProfitability(
         ],
       },
     ],
-    footnotes: [`Congelado a versión ${versionRef}`],
+    footnotes: [`Congelado a versión ${versionRef} · Moneda: ${currency}`],
   };
 }
 

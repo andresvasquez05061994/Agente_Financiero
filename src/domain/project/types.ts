@@ -4,6 +4,7 @@ import type {
 } from "@/domain/types";
 import type { SolutionBlueprint } from "@/domain/solution-intake/types";
 import { assessArchitectureCoverage } from "@/domain/solution-intake/architecture-coverage";
+import type { ProjectCurrency } from "@/lib/costing-labels";
 
 /** Proyecto de consultoría: solo datos ingresados o confirmados por el usuario. */
 export interface UserProject {
@@ -12,6 +13,8 @@ export interface UserProject {
   clientName: string;
   opportunityName: string;
   industry: IndustryCode | "";
+  /** Moneda de trabajo del modelo de costeo/pricing. */
+  currency: ProjectCurrency;
   useCase: string;
   segment: string;
   description: string;
@@ -45,6 +48,7 @@ export function createBlankProject(partial?: Partial<UserProject>): UserProject 
     clientName: "",
     opportunityName: "",
     industry: "",
+    currency: "USD",
     useCase: "",
     segment: "",
     description: "",
@@ -73,6 +77,7 @@ export function blueprintToProject(blueprint: SolutionBlueprint): UserProject {
     clientName: "",
     opportunityName: "",
     industry: blueprint.industry,
+    currency: "USD",
     useCase: blueprint.useCase,
     segment: blueprint.segment ?? "",
     description: blueprint.summary,
@@ -104,6 +109,7 @@ export function validateProjectForCosting(project: UserProject): ProjectValidati
   if (!project.title.trim()) errors.push("Indica el nombre del proyecto.");
   if (!project.clientName.trim()) errors.push("Indica el cliente.");
   if (!project.industry) errors.push("Selecciona la industria.");
+  if (!project.currency) errors.push("Selecciona la moneda (USD o COP).");
   if (!project.resources.length) {
     errors.push("Agrega al menos un recurso de costo.");
   }
