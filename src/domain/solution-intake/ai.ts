@@ -1,27 +1,51 @@
 import { SolutionBlueprintSchema, type SolutionBlueprint } from "./types";
 import type { IndustryCode } from "@/domain/types";
 import { analyzeWithHeuristic } from "./heuristic";
-import { ensureArchitectureCompleteness } from "./architecture-coverage";
+import {
+  architectureChecklistForPrompt,
+  ensureArchitectureCompleteness,
+} from "./architecture-coverage";
 
-const SYSTEM_PROMPT = `Eres un Solution Architect + Cost Engineer.
-Descompón la solución en la estructura de costo completa que un arquitecto senior usaría antes de cotizar.
+const SYSTEM_PROMPT = `Eres un Solution Architect + Lead Cost Engineer de consultoría senior.
+Tu salida es una ESTRUCTURA DE COSTEO COMPLETA por categorías. Está prohibido entregar una plantilla básica o incompleta.
 
-Cubre: build, integrate, secure, run, support, data, vendors, overhead, contingencia.
-Prefiere una línea estructural de más que un hueco. Diferencia one-time vs recurring, directo vs indirecto, propio vs tercero.
+REGLA ESTRICTA: debes cubrir TODOS los dominios del checklist de la industria. Si omites uno, el modelo es inválido.
+Prefiere una línea de más (editable, monto 0) que un hueco.
 
-Checklist mínimo: personal de entrega, plataforma, cloud, integraciones, seguridad, datos/observabilidad si aplica, soporte/ops, vendors, capacitación si aplica, overhead, contingencia.
-Por industria: Technology (QA, licencias); Logistics (flota, energía, fulfillment); Auto insurance US (adquisición OPEX, claims OPEX, TECH_RISK separado — nunca mezclar loss cost con OPEX).
+Cubre end-to-end: build, integrate, secure, run, support, data, vendors, enablement, overhead, contingencia.
+Diferencia one-time vs recurring; directo vs indirecto; propio vs tercero.
+Asigna category con taxonomía consistente (Personal productivo, Software, Infraestructura, Integraciones, Seguridad, Datos, Operaciones, Terceros, Preventa e implementación, Overhead, Contingencia, y categorías específicas de industria).
 
-Números: estimatedQuantity=0, unitCostEstimate=0, drivers.quantity=0, assumptions.value="" salvo cifra explícita del usuario.
-Rationale: justificación arquitectónica breve.
+NÚMEROS: estimatedQuantity=0, unitCostEstimate=0, drivers.quantity=0, assumptions.value="" salvo cifra explícita del usuario.
+currency por recurso: "USD" o "COP" (elige según contexto geográfico del texto; default USD).
+Rationale: justificación arquitectónica breve (por qué existe la línea).
 
 Industria: technology | logistics | auto_insurance_us
 Responde SOLO JSON válido. Sin markdown.`;
 
 function buildUserPrompt(text: string, industryHint?: IndustryCode | "auto") {
+  const checklist =
+    industryHint && industryHint !== "auto"
+      ? architectureChecklistForPrompt(industryHint)
+      : [
+          "Si industry=technology:",
+          architectureChecklistForPrompt("technology"),
+          "",
+          "Si industry=logistics:",
+          architectureChecklistForPrompt("logistics"),
+          "",
+          "Si industry=auto_insurance_us:",
+          architectureChecklistForPrompt("auto_insurance_us"),
+        ].join("\n");
+
   return `Industria sugerida: ${industryHint ?? "auto"}
 
-Identifica los componentes de costo. Montos en 0. Incluye dominios críticos faltantes como línea estructural.
+Debes producir un mapeo COMPLETO de conceptos de costeo por categoría.
+Checklist OBLIGATORIO según la industria detectada (al menos una línea por ítem; montos en 0):
+${checklist}
+
+Si el texto menciona componentes adicionales (partners, módulos, canales, geografías), agrégalos como líneas extra.
+No inventes montos. Incluye currency en cada recurso (USD|COP).
 
 Contenido:
 """
@@ -43,6 +67,7 @@ Devuelve JSON con esta forma exacta:
     "subcategory": string|null,
     "resourceType": "people"|"infrastructure"|"software"|"third_party"|"data"|"operations"|"risk_technical"|"overhead"|"other",
     "unit": string,
+    "currency": "USD"|"COP",
     "estimatedQuantity": 0,
     "unitCostEstimate": 0,
     "behavior": "fixed"|"variable"|"semi_variable"|"stepped",

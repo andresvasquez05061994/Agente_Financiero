@@ -49,14 +49,16 @@ function structureResource(
 }
 
 function resourcesFor(industry: IndustryCode, text: string): TechnicalResource[] {
+  // Cobertura completa la aporta ensureArchitectureCompleteness.
+  // Aquí solo líneas extra detectadas en el texto.
   const lower = text.toLowerCase();
   const out: TechnicalResource[] = [];
 
-  if (industry === "technology") {
+  if (industry === "technology" && /mobile|ios|android|app nativ/.test(lower)) {
     out.push(
       structureResource({
-        id: "res-1",
-        name: "Personal de desarrollo / producto",
+        id: "res-extra-mobile",
+        name: "Desarrollo mobile / apps",
         category: "Personal productivo",
         resourceType: "people",
         unit: "FTE",
@@ -64,154 +66,47 @@ function resourcesFor(industry: IndustryCode, text: string): TechnicalResource[]
         nature: "direct",
         timing: "recurring",
         frequency: "monthly",
-        driverCode: "active_users",
-        rationale: "Estructura típica detectada para soluciones de software.",
+        rationale: "Mención de canal mobile en el alcance.",
       }),
     );
-    if (/implement|onboard|despliegue|rollout/.test(lower)) {
-      out.push(
-        structureResource({
-          id: "res-2",
-          name: "Implementación / onboarding",
-          category: "Preventa e implementación",
-          resourceType: "people",
-          unit: "hours",
-          behavior: "variable",
-          nature: "direct",
-          timing: "one_time",
-          frequency: "one_time",
-          driverCode: "impl_hours",
-          rationale: "Mención de implementación en la descripción.",
-        }),
-      );
-    }
-    if (/cloud|aws|azure|gcp|infra/.test(lower)) {
-      out.push(
-        structureResource({
-          id: "res-3",
-          name: "Cloud e infraestructura",
-          category: "Cloud e infraestructura",
-          resourceType: "infrastructure",
-          unit: "USD/month",
-          behavior: "semi_variable",
-          nature: "third_party",
-          timing: "recurring",
-          frequency: "monthly",
-          rationale: "Mención de cloud/infraestructura.",
-        }),
-      );
-    }
-    if (/integr|api|erp|crm/.test(lower)) {
-      out.push(
-        structureResource({
-          id: "res-4",
-          name: "Integraciones",
-          category: "Software de terceros",
-          resourceType: "software",
-          unit: "systems",
-          behavior: "stepped",
-          nature: "third_party",
-          timing: "recurring",
-          frequency: "monthly",
-          driverCode: "integrations",
-          rationale: "Mención de integraciones/API.",
-        }),
-      );
-    }
   }
 
-  if (industry === "logistics") {
+  if (
+    industry === "logistics" &&
+    /cold chain|cadena de frío|cadena de frio|refriger/.test(lower)
+  ) {
     out.push(
       structureResource({
-        id: "res-1",
-        name: "Mano de obra operativa",
-        category: "Mano de obra operativa",
-        resourceType: "people",
-        unit: "deliveries",
-        behavior: "variable",
-        nature: "direct",
-        timing: "recurring",
-        frequency: "monthly",
-        driverCode: "deliveries",
-        rationale: "Estructura operativa de entregas.",
-      }),
-      structureResource({
-        id: "res-2",
-        name: "Flota",
-        category: "Flota",
-        resourceType: "operations",
-        unit: "vehicles",
+        id: "res-extra-cold",
+        name: "Cadena de frío / refrigeración",
+        category: "Almacenamiento y fulfillment",
+        resourceType: "infrastructure",
+        unit: "mes",
         behavior: "fixed",
         nature: "direct",
         timing: "recurring",
         frequency: "monthly",
-        rationale: "Capacidad de flota a dimensionar por el usuario.",
+        rationale: "Mención de cadena de frío en el alcance.",
       }),
     );
-    if (/combustible|fuel|energ/.test(lower)) {
-      out.push(
-        structureResource({
-          id: "res-3",
-          name: "Combustible / energía",
-          category: "Combustible o energía",
-          resourceType: "operations",
-          unit: "km",
-          behavior: "variable",
-          nature: "direct",
-          timing: "recurring",
-          frequency: "monthly",
-          driverCode: "km",
-          rationale: "Mención de combustible/energía.",
-        }),
-      );
-    }
   }
 
-  if (industry === "auto_insurance_us") {
+  if (
+    industry === "auto_insurance_us" &&
+    /telematic|uba|usage-based|ubi\b/.test(lower)
+  ) {
     out.push(
       structureResource({
-        id: "res-1",
-        name: "Adquisición (OPEX)",
-        category: "Adquisición",
-        resourceType: "operations",
-        unit: "leads",
-        behavior: "variable",
-        nature: "direct",
-        timing: "recurring",
-        frequency: "monthly",
-        driverCode: "leads",
-        rationale: "OPEX de adquisición — separado del costo técnico del riesgo.",
-      }),
-      structureResource({
-        id: "res-2",
-        name: "Costo técnico del riesgo (proxy configurable)",
-        category: "Reaseguro / protección de riesgo",
-        resourceType: "risk_technical",
-        unit: "policies",
+        id: "res-extra-telematics",
+        name: "Telemática / UBI",
+        category: "Software",
+        resourceType: "software",
+        unit: "póliza",
         behavior: "variable",
         nature: "third_party",
         timing: "recurring",
         frequency: "monthly",
-        driverCode: "policies_bound",
-        rationale:
-          "Estructura TECH_RISK. No se asume regulación. Captura tus supuestos.",
-      }),
-    );
-  }
-
-  if (!out.length) {
-    out.push(
-      structureResource({
-        id: "res-1",
-        name: "Recurso principal (definir)",
-        category: "General",
-        resourceType: "other",
-        unit: "USD",
-        behavior: "fixed",
-        nature: "direct",
-        timing: "recurring",
-        frequency: "monthly",
-        rationale: "Línea base para que captures el costo real.",
+        rationale: "Mención de telemática/UBI en el alcance.",
       }),
     );
   }

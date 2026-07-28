@@ -24,10 +24,12 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { formatMoney } from "@/lib/utils";
 import {
+  CATEGORY_OPTIONS,
   CURRENCY_OPTIONS,
   FREQUENCY_OPTIONS,
   PRICING_METHOD_OPTIONS,
   TYPE_OPTIONS,
+  UNIT_OPTIONS,
   resourceCurrency,
   type ProjectCurrency,
 } from "@/lib/costing-labels";
@@ -391,17 +393,39 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                           <span>{r.name || "—"}</span>
                         )}
                       </td>
-                      <td className="min-w-[120px]">
+                      <td className="min-w-[140px]">
                         {editing ? (
-                          <input
-                            className="field w-full min-w-[100px]"
-                            value={r.category}
-                            onChange={(e) =>
-                              updateResource(r.id, {
-                                category: e.target.value,
-                              })
+                          <select
+                            className="field w-full min-w-[130px]"
+                            value={
+                              CATEGORY_OPTIONS.includes(r.category)
+                                ? r.category
+                                : r.category
+                                  ? `__custom__:${r.category}`
+                                  : ""
                             }
-                          />
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              updateResource(r.id, {
+                                category: v.startsWith("__custom__:")
+                                  ? v.slice("__custom__:".length)
+                                  : v,
+                              });
+                            }}
+                          >
+                            <option value="">Seleccionar…</option>
+                            {CATEGORY_OPTIONS.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                            {r.category &&
+                            !CATEGORY_OPTIONS.includes(r.category) ? (
+                              <option value={`__custom__:${r.category}`}>
+                                {r.category}
+                              </option>
+                            ) : null}
+                          </select>
                         ) : (
                           <span>{r.category || "—"}</span>
                         )}
@@ -430,13 +454,36 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                       </td>
                       <td>
                         {editing ? (
-                          <input
-                            className="field w-24"
-                            value={r.unit}
-                            onChange={(e) =>
-                              updateResource(r.id, { unit: e.target.value })
+                          <select
+                            className="field min-w-[100px]"
+                            value={
+                              UNIT_OPTIONS.includes(r.unit)
+                                ? r.unit
+                                : r.unit
+                                  ? `__custom__:${r.unit}`
+                                  : ""
                             }
-                          />
+                            onChange={(e) => {
+                              const v = e.target.value;
+                              updateResource(r.id, {
+                                unit: v.startsWith("__custom__:")
+                                  ? v.slice("__custom__:".length)
+                                  : v,
+                              });
+                            }}
+                          >
+                            <option value="">Seleccionar…</option>
+                            {UNIT_OPTIONS.map((u) => (
+                              <option key={u} value={u}>
+                                {u}
+                              </option>
+                            ))}
+                            {r.unit && !UNIT_OPTIONS.includes(r.unit) ? (
+                              <option value={`__custom__:${r.unit}`}>
+                                {r.unit}
+                              </option>
+                            ) : null}
+                          </select>
                         ) : (
                           <span>{r.unit || "—"}</span>
                         )}

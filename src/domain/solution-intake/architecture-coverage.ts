@@ -3,7 +3,7 @@ import type { TechnicalResource } from "./types";
 
 /**
  * Dominios de costo que un arquitecto de solución debe garantizar.
- * Si faltan, el modelo de costing queda incompleto y el negocio queda expuesto.
+ * Si faltan, el modelo de costing queda incompleto.
  */
 export interface CostDomain {
   id: string;
@@ -27,8 +27,8 @@ const COMMON_DOMAINS: CostDomain[] = [
   {
     id: "delivery_people",
     label: "Personal de entrega / implementación",
-    description: "Arquitectos, ingenieros, PM, analistas necesarios para construir y poner en marcha.",
-    match: /(implement|entrega|delivery|desarrollo|ingenier|arquitect|producto|pm\b|scrum)/i,
+    description: "Arquitectos, ingenieros, PM, analistas de construcción y go-live.",
+    match: /(implement|entrega|delivery|desarrollo|ingenier|arquitect|producto|pm\b|scrum|personal de entrega)/i,
     critical: true,
     resourceTemplate: {
       name: "Personal de entrega / implementación",
@@ -39,17 +39,34 @@ const COMMON_DOMAINS: CostDomain[] = [
       nature: "direct",
       timing: "recurring",
       frequency: "monthly",
-      driverCode: undefined,
-      rationale:
-        "Dominio crítico de arquitectura: sin costo de personal de entrega el modelo subestima el esfuerzo real.",
-      sourceHint: "Completar con roles y carga real del proyecto",
+      rationale: "Dominio crítico: esfuerzo de entrega.",
+      sourceHint: "",
+    },
+  },
+  {
+    id: "project_management",
+    label: "Gestión de proyecto / PMO",
+    description: "Coordinación, seguimiento, reporting y gobierno del proyecto.",
+    match: /(pmo|gestión de proyecto|gestion de proyecto|project management|coordinaci)/i,
+    critical: true,
+    resourceTemplate: {
+      name: "Gestión de proyecto / PMO",
+      category: "Personal productivo",
+      resourceType: "people",
+      unit: "FTE",
+      behavior: "fixed",
+      nature: "indirect",
+      timing: "recurring",
+      frequency: "monthly",
+      rationale: "Dominio crítico: gobierno y seguimiento del proyecto.",
+      sourceHint: "",
     },
   },
   {
     id: "platform_software",
     label: "Plataforma / software core",
     description: "Licencias, suscripción o build del producto/plataforma central.",
-    match: /(plataforma|software|saas|licen|erp|core|aplicación|aplicacion|producto)/i,
+    match: /(plataforma|software core|saas|licen|erp|core|aplicación|aplicacion|producto)/i,
     critical: true,
     resourceTemplate: {
       name: "Plataforma / software core",
@@ -60,9 +77,8 @@ const COMMON_DOMAINS: CostDomain[] = [
       nature: "direct",
       timing: "recurring",
       frequency: "monthly",
-      rationale:
-        "Dominio crítico: el motor de la solución debe tener línea de costo explícita.",
-      sourceHint: "Licenciamiento, build interno o suscripción",
+      rationale: "Dominio crítico: motor de la solución.",
+      sourceHint: "",
     },
   },
   {
@@ -75,20 +91,19 @@ const COMMON_DOMAINS: CostDomain[] = [
       name: "Infraestructura cloud / hosting",
       category: "Infraestructura",
       resourceType: "infrastructure",
-      unit: "USD/month",
+      unit: "mes",
       behavior: "semi_variable",
       nature: "third_party",
       timing: "recurring",
       frequency: "monthly",
-      rationale:
-        "Dominio crítico: ambientes y capacidad de cómputo suelen omitirse y erosionan margen.",
-      sourceHint: "Incluir prod + no-prod si aplica",
+      rationale: "Dominio crítico: capacidad y ambientes.",
+      sourceHint: "",
     },
   },
   {
     id: "integrations",
     label: "Integraciones / APIs / middleware",
-    description: "Conectores, ESB, iPaaS, desarrollo de interfaces.",
+    description: "Conectores, ESB, iPaaS, interfaces.",
     match: /(integr|api|middleware|conector|etl|ipaas|esb|webhook)/i,
     critical: true,
     resourceTemplate: {
@@ -101,29 +116,27 @@ const COMMON_DOMAINS: CostDomain[] = [
       timing: "one_time",
       frequency: "one_time",
       driverCode: "integrations",
-      rationale:
-        "Dominio crítico: cada integración agrega costo one-time y recurrente de mantenimiento.",
-      sourceHint: "Listar sistemas a conectar",
+      rationale: "Dominio crítico: interfaces y conectores.",
+      sourceHint: "",
     },
   },
   {
     id: "security_compliance",
     label: "Seguridad y cumplimiento",
-    description: "IAM, cifrado, monitoring de seguridad, auditorías, compliance.",
+    description: "IAM, cifrado, monitoring de seguridad, auditorías.",
     match: /(segur|security|iam|soc|iso|cumplim|compliance|cifrado|firewall|waf|identity)/i,
     critical: true,
     resourceTemplate: {
       name: "Seguridad y cumplimiento",
       category: "Seguridad",
       resourceType: "operations",
-      unit: "USD/month",
+      unit: "mes",
       behavior: "fixed",
       nature: "indirect",
       timing: "recurring",
       frequency: "monthly",
-      rationale:
-        "Dominio crítico de arquitectura: seguridad omitida genera riesgo legal y sobrecostos correctivos.",
-      sourceHint: "Herramientas, auditorías, hardening",
+      rationale: "Dominio crítico: seguridad y compliance.",
+      sourceHint: "",
     },
   },
   {
@@ -131,25 +144,24 @@ const COMMON_DOMAINS: CostDomain[] = [
     label: "Datos / analítica / observabilidad",
     description: "Pipelines, BI, logging, APM, monitoring.",
     match: /(dato|data|analít|analit|observab|monitor|logging|apm|bi\b|warehouse|etl)/i,
-    critical: false,
+    critical: true,
     resourceTemplate: {
       name: "Datos, analítica u observabilidad",
       category: "Datos",
       resourceType: "data",
-      unit: "USD/month",
+      unit: "mes",
       behavior: "semi_variable",
       nature: "indirect",
       timing: "recurring",
       frequency: "monthly",
-      rationale:
-        "Dominio de arquitectura: sin observabilidad y datos el run-cost queda incompleto.",
+      rationale: "Dominio crítico: datos y observabilidad de run.",
       sourceHint: "",
     },
   },
   {
     id: "support_ops",
     label: "Soporte / operaciones / CS",
-    description: "Soporte L1-L3, NOC, customer success, run operations.",
+    description: "Soporte L1-L3, NOC, customer success, run.",
     match: /(soporte|support|operacion|operación|customer success|cs\b|noc|helpdesk|mesa de ayuda)/i,
     critical: true,
     resourceTemplate: {
@@ -161,37 +173,35 @@ const COMMON_DOMAINS: CostDomain[] = [
       nature: "direct",
       timing: "recurring",
       frequency: "monthly",
-      rationale:
-        "Dominio crítico: el costo de operar la solución define la rentabilidad recurrente.",
-      sourceHint: "SLA, turnos, canales de soporte",
+      rationale: "Dominio crítico: operación recurrente.",
+      sourceHint: "",
     },
   },
   {
     id: "third_party",
     label: "Servicios / software de terceros",
-    description: "Vendors, SaaS auxiliares, partners, marketplaces de datos.",
+    description: "Vendors, SaaS auxiliares, partners.",
     match: /(tercer|vendor|partner|saas auxiliar|proveedor|marketplace)/i,
-    critical: false,
+    critical: true,
     resourceTemplate: {
       name: "Servicios o software de terceros",
       category: "Terceros",
       resourceType: "third_party",
-      unit: "USD/month",
+      unit: "mes",
       behavior: "fixed",
       nature: "third_party",
       timing: "recurring",
       frequency: "monthly",
-      rationale:
-        "Dominio de arquitectura: dependencias externas con costo recurrente o por uso.",
-      sourceHint: "Listar vendors contractuales",
+      rationale: "Dominio crítico: dependencias externas.",
+      sourceHint: "",
     },
   },
   {
     id: "training_change",
     label: "Capacitación y gestión del cambio",
-    description: "Enablement, documentación, adopción de usuarios.",
+    description: "Enablement, documentación, adopción.",
     match: /(capacita|entrenamiento|training|cambio|enablement|adopci|onboarding)/i,
-    critical: false,
+    critical: true,
     resourceTemplate: {
       name: "Capacitación y gestión del cambio",
       category: "Preventa e implementación",
@@ -201,9 +211,27 @@ const COMMON_DOMAINS: CostDomain[] = [
       nature: "indirect",
       timing: "one_time",
       frequency: "one_time",
-      rationale:
-        "Dominio frecuente omitido: sin adopción el valor (y el renew) se deteriora.",
-      sourceHint: "Horas de training y materiales",
+      rationale: "Dominio crítico: adopción y enablement.",
+      sourceHint: "",
+    },
+  },
+  {
+    id: "documentation",
+    label: "Documentación técnica / funcional",
+    description: "Manuales, runbooks, especificaciones.",
+    match: /(documentaci|runbook|manual|especifica)/i,
+    critical: true,
+    resourceTemplate: {
+      name: "Documentación técnica / funcional",
+      category: "Preventa e implementación",
+      resourceType: "people",
+      unit: "horas",
+      behavior: "fixed",
+      nature: "indirect",
+      timing: "one_time",
+      frequency: "one_time",
+      rationale: "Dominio crítico: documentación de entrega y operación.",
+      sourceHint: "",
     },
   },
   {
@@ -216,20 +244,19 @@ const COMMON_DOMAINS: CostDomain[] = [
       name: "Overhead asignado",
       category: "Overhead",
       resourceType: "overhead",
-      unit: "USD/month",
+      unit: "mes",
       behavior: "fixed",
       nature: "overhead",
       timing: "recurring",
       frequency: "monthly",
-      rationale:
-        "Dominio crítico financiero: sin overhead el margen aparente engaña al negocio.",
-      sourceHint: "Política de asignación de la firma/cliente",
+      rationale: "Dominio crítico: overhead atribuible.",
+      sourceHint: "",
     },
   },
   {
     id: "contingency",
     label: "Contingencia / reserva de riesgo",
-    description: "Buffer explícito ante incertidumbre técnica o de alcance.",
+    description: "Buffer ante incertidumbre técnica o de alcance.",
     match: /(contingen|reserva|buffer|risk reserve)/i,
     critical: true,
     resourceTemplate: {
@@ -241,9 +268,8 @@ const COMMON_DOMAINS: CostDomain[] = [
       nature: "contingency",
       timing: "one_time",
       frequency: "one_time",
-      rationale:
-        "Dominio crítico de gobernanza: protege margen ante incertidumbre no precificada.",
-      sourceHint: "Definir % o monto según política",
+      rationale: "Dominio crítico: reserva de riesgo.",
+      sourceHint: "",
     },
   },
 ];
@@ -251,7 +277,7 @@ const COMMON_DOMAINS: CostDomain[] = [
 const TECH_EXTRA: CostDomain[] = [
   {
     id: "qa_testing",
-    label: "QA / testing / ambientes",
+    label: "QA / testing / UAT",
     description: "Pruebas funcionales, performance, UAT, tooling de QA.",
     match: /(qa\b|testing|prueba|uat|quality|calidad)/i,
     critical: true,
@@ -264,8 +290,8 @@ const TECH_EXTRA: CostDomain[] = [
       nature: "direct",
       timing: "one_time",
       frequency: "one_time",
-      rationale: "En tecnología, omitir QA distorsiona costo de go-live y rework.",
-      sourceHint: "Ciclos de prueba y automatización",
+      rationale: "Dominio crítico tech: calidad y go-live.",
+      sourceHint: "",
     },
   },
   {
@@ -284,8 +310,46 @@ const TECH_EXTRA: CostDomain[] = [
       timing: "recurring",
       frequency: "monthly",
       driverCode: "active_users",
-      rationale: "Driver comercial típico en SaaS; debe modelarse aparte del build.",
-      sourceHint: "Capturar seats o unidades de consumo reales",
+      rationale: "Dominio crítico tech: consumo comercial.",
+      sourceHint: "",
+    },
+  },
+  {
+    id: "devops_cicd",
+    label: "DevOps / CI-CD / release",
+    description: "Pipelines, release engineering, toolchains.",
+    match: /(devops|ci\/?cd|pipeline|release|deploy)/i,
+    critical: true,
+    resourceTemplate: {
+      name: "DevOps / CI-CD / release",
+      category: "Infraestructura",
+      resourceType: "operations",
+      unit: "mes",
+      behavior: "fixed",
+      nature: "indirect",
+      timing: "recurring",
+      frequency: "monthly",
+      rationale: "Dominio crítico tech: entrega continua y releases.",
+      sourceHint: "",
+    },
+  },
+  {
+    id: "maintenance_bugfix",
+    label: "Mantenimiento / bugfix",
+    description: "Soporte correctivo post go-live.",
+    match: /(mantenim|bugfix|warranty|garantía|garantia|correctiv)/i,
+    critical: true,
+    resourceTemplate: {
+      name: "Mantenimiento / bugfix",
+      category: "Operaciones",
+      resourceType: "people",
+      unit: "horas",
+      behavior: "fixed",
+      nature: "direct",
+      timing: "recurring",
+      frequency: "monthly",
+      rationale: "Dominio crítico tech: costo post go-live.",
+      sourceHint: "",
     },
   },
 ];
@@ -301,13 +365,13 @@ const LOGISTICS_EXTRA: CostDomain[] = [
       name: "Flota / transporte",
       category: "Flota",
       resourceType: "operations",
-      unit: "vehicles",
+      unit: "vehículo",
       behavior: "fixed",
       nature: "direct",
       timing: "recurring",
       frequency: "monthly",
-      rationale: "Sin flota el costo de red queda incompleto.",
-      sourceHint: "Unidades propias o tercerizadas",
+      rationale: "Dominio crítico logística: capacidad de red.",
+      sourceHint: "",
     },
   },
   {
@@ -326,8 +390,8 @@ const LOGISTICS_EXTRA: CostDomain[] = [
       timing: "recurring",
       frequency: "monthly",
       driverCode: "km",
-      rationale: "Driver variable dominante en última milla.",
-      sourceHint: "Tarifa real por km o kWh",
+      rationale: "Dominio crítico logística: variable por distancia.",
+      sourceHint: "",
     },
   },
   {
@@ -335,7 +399,7 @@ const LOGISTICS_EXTRA: CostDomain[] = [
     label: "Almacenamiento / fulfillment",
     description: "Hub, m2, picking, packing.",
     match: /(almacen|fulfillment|hub|bodega|warehouse|picking)/i,
-    critical: false,
+    critical: true,
     resourceTemplate: {
       name: "Almacenamiento / fulfillment",
       category: "Almacenamiento y fulfillment",
@@ -345,7 +409,46 @@ const LOGISTICS_EXTRA: CostDomain[] = [
       nature: "direct",
       timing: "recurring",
       frequency: "monthly",
-      rationale: "Si hay inventario o cross-dock, debe tener línea propia.",
+      rationale: "Dominio crítico logística: hubs e inventario.",
+      sourceHint: "",
+    },
+  },
+  {
+    id: "last_mile_labor",
+    label: "Mano de obra operativa / última milla",
+    description: "Conductores, helpers, operadores de hub.",
+    match: /(mano de obra|última milla|ultima milla|conductor|driver operativo|courier)/i,
+    critical: true,
+    resourceTemplate: {
+      name: "Mano de obra operativa / última milla",
+      category: "Mano de obra operativa",
+      resourceType: "people",
+      unit: "entrega",
+      behavior: "variable",
+      nature: "direct",
+      timing: "recurring",
+      frequency: "monthly",
+      driverCode: "deliveries",
+      rationale: "Dominio crítico logística: labor operativa.",
+      sourceHint: "",
+    },
+  },
+  {
+    id: "routing_software",
+    label: "Software de ruteo / TMS",
+    description: "Optimización de rutas, TMS, tracking.",
+    match: /(ruteo|routing|tms|tracking|despacho)/i,
+    critical: true,
+    resourceTemplate: {
+      name: "Software de ruteo / TMS",
+      category: "Software",
+      resourceType: "software",
+      unit: "licencia",
+      behavior: "fixed",
+      nature: "third_party",
+      timing: "recurring",
+      frequency: "monthly",
+      rationale: "Dominio crítico logística: sistemas de despacho.",
       sourceHint: "",
     },
   },
@@ -362,14 +465,14 @@ const INSURANCE_EXTRA: CostDomain[] = [
       name: "Adquisición (OPEX)",
       category: "Adquisición",
       resourceType: "operations",
-      unit: "leads",
+      unit: "lead",
       behavior: "variable",
       nature: "direct",
       timing: "recurring",
       frequency: "monthly",
       driverCode: "leads",
-      rationale: "OPEX de adquisición; no mezclar con costo técnico del riesgo.",
-      sourceHint: "Costo real por lead/quote",
+      rationale: "Dominio crítico seguros: OPEX de adquisición.",
+      sourceHint: "",
     },
   },
   {
@@ -382,44 +485,93 @@ const INSURANCE_EXTRA: CostDomain[] = [
       name: "Costo técnico del riesgo (configurable)",
       category: "Reaseguro / protección de riesgo",
       resourceType: "risk_technical",
-      unit: "policies",
+      unit: "póliza",
       behavior: "variable",
       nature: "third_party",
       timing: "recurring",
       frequency: "monthly",
       driverCode: "policies_bound",
-      rationale:
-        "Obligatorio separar TECH_RISK de OPEX. Variable configurable; sin regulación inventada.",
-      sourceHint: "Proxy actuarial o reaseguro — captura del usuario",
+      rationale: "Dominio crítico: TECH_RISK separado de OPEX.",
+      sourceHint: "",
     },
   },
   {
     id: "claims_opex",
     label: "Claims handling (OPEX)",
-    description: "Operación de siniestros, no la severidad técnica.",
+    description: "Operación de siniestros, no severidad técnica.",
     match: /(claims|siniestro|reclamo|adjuster)/i,
     critical: true,
     resourceTemplate: {
       name: "Claims handling (OPEX)",
       category: "Claims handling",
       resourceType: "operations",
-      unit: "claims",
+      unit: "reclamo",
       behavior: "variable",
       nature: "direct",
       timing: "recurring",
       frequency: "monthly",
       driverCode: "claims",
-      rationale: "OPEX de claims distinto del loss cost técnico.",
-      sourceHint: "Costo por reclamo operativo",
+      rationale: "Dominio crítico: OPEX de claims.",
+      sourceHint: "",
+    },
+  },
+  {
+    id: "underwriting_ops",
+    label: "Underwriting / suscripción (OPEX)",
+    description: "Operación de suscripción y reglas.",
+    match: /(underwrit|suscrip|underwriting)/i,
+    critical: true,
+    resourceTemplate: {
+      name: "Underwriting / suscripción (OPEX)",
+      category: "Operaciones",
+      resourceType: "operations",
+      unit: "póliza",
+      behavior: "variable",
+      nature: "direct",
+      timing: "recurring",
+      frequency: "monthly",
+      driverCode: "policies_bound",
+      rationale: "Dominio crítico seguros: suscripción operativa.",
+      sourceHint: "",
+    },
+  },
+  {
+    id: "policy_admin",
+    label: "Administración de pólizas",
+    description: "Policy admin, endosos, billing operativo.",
+    match: /(policy admin|administración de póliza|administracion de poliza|endoso|billing)/i,
+    critical: true,
+    resourceTemplate: {
+      name: "Administración de pólizas",
+      category: "Operaciones",
+      resourceType: "operations",
+      unit: "póliza",
+      behavior: "variable",
+      nature: "direct",
+      timing: "recurring",
+      frequency: "monthly",
+      rationale: "Dominio crítico seguros: administración de cartera.",
+      sourceHint: "",
     },
   },
 ];
 
-function domainsFor(industry: IndustryCode | "" | "auto"): CostDomain[] {
+export function domainsFor(industry: IndustryCode | "" | "auto"): CostDomain[] {
   if (industry === "logistics") return [...COMMON_DOMAINS, ...LOGISTICS_EXTRA];
   if (industry === "auto_insurance_us")
     return [...COMMON_DOMAINS, ...INSURANCE_EXTRA];
   return [...COMMON_DOMAINS, ...TECH_EXTRA];
+}
+
+/** Texto de checklist obligatorio para prompts de IA. */
+export function architectureChecklistForPrompt(
+  industry: IndustryCode | "" | "auto",
+): string {
+  const domains = domainsFor(industry === "auto" || !industry ? "technology" : industry);
+  const lines = domains
+    .filter((d) => d.critical)
+    .map((d, i) => `${i + 1}. ${d.label} → categoría sugerida: ${d.resourceTemplate.category}`);
+  return lines.join("\n");
 }
 
 export interface CoverageItem {
@@ -441,14 +593,9 @@ export interface CoverageReport {
 }
 
 function resourceHaystack(r: TechnicalResource): string {
-  return [
-    r.name,
-    r.category,
-    r.subcategory ?? "",
-    r.resourceType,
-    r.rationale,
-    r.driverCode ?? "",
-  ].join(" ");
+  return [r.name, r.category, r.subcategory, r.resourceType, r.rationale, r.sourceHint]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function assessArchitectureCoverage(
@@ -457,14 +604,16 @@ export function assessArchitectureCoverage(
 ): CoverageReport {
   const domains = domainsFor(industry === "auto" ? "technology" : industry);
   const items: CoverageItem[] = domains.map((domain) => {
-    const matched = resources.filter((r) => domain.match.test(resourceHaystack(r)));
+    const matchedResourceIds = resources
+      .filter((r) => domain.match.test(resourceHaystack(r)))
+      .map((r) => r.id);
     return {
       domainId: domain.id,
       label: domain.label,
       description: domain.description,
       critical: domain.critical,
-      covered: matched.length > 0,
-      matchedResourceIds: matched.map((m) => m.id),
+      covered: matchedResourceIds.length > 0,
+      matchedResourceIds,
     };
   });
 

@@ -55,6 +55,50 @@ export const CURRENCY_OPTIONS: Array<{
   { value: "COP", label: "COP — Peso colombiano" },
 ];
 
+/** Categorías canónicas de costeo (lista en grilla). */
+export const CATEGORY_OPTIONS: string[] = [
+  "Personal productivo",
+  "Software",
+  "Infraestructura",
+  "Integraciones",
+  "Seguridad",
+  "Datos",
+  "Operaciones",
+  "Terceros",
+  "Preventa e implementación",
+  "QA y soporte técnico",
+  "Overhead",
+  "Contingencia",
+  "Flota",
+  "Combustible o energía",
+  "Almacenamiento y fulfillment",
+  "Mano de obra operativa",
+  "Adquisición",
+  "Claims handling",
+  "Reaseguro / protección de riesgo",
+];
+
+/** Unidades de medida frecuentes (lista en grilla). */
+export const UNIT_OPTIONS: string[] = [
+  "FTE",
+  "horas",
+  "mes",
+  "año",
+  "licencia",
+  "usuario",
+  "integración",
+  "unidad",
+  "vehículo",
+  "km",
+  "m2",
+  "entrega",
+  "lead",
+  "póliza",
+  "reclamo",
+  "USD",
+  "COP",
+];
+
 export const INDUSTRY_OPTIONS = [
   { value: "technology", label: "Tecnología" },
   { value: "logistics", label: "Logística y entregas" },
