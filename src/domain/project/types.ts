@@ -159,8 +159,8 @@ export function validateProjectForCosting(project: UserProject): ProjectValidati
     if (!r.category.trim()) {
       errors.push(`Concepto "${label}": falta categoría.`);
     }
-    if (!resourceCurrency(r.currency, project.currency || "USD")) {
-      errors.push(`Concepto "${label}": falta moneda.`);
+    if (r.currency !== "USD" && r.currency !== "COP") {
+      errors.push(`Concepto "${label}": moneda inválida.`);
     }
     if (!r.unit.trim()) {
       errors.push(`Concepto "${label}": falta unidad de medida.`);

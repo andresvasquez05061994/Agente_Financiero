@@ -90,7 +90,7 @@ export function calculatePricing(
     }
     case "target_margin": {
       const m = config.targetMargin ?? 0;
-      if (m >= 1) throw new Error("El margen objetivo debe ser < 1 (ej. 0.35 = 35%).");
+      if (m >= 1) throw new Error("El margen objetivo debe ser < 1.");
       rawList = relatedCost / (1 - m);
       break;
     }

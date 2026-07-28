@@ -21,7 +21,7 @@ Fuera de alcance en v1 (rutas redirigen a dashboard): escenarios, documentos, ap
 ## Flujo
 
 1. Crear proyecto (manual o estructura desde prompt/URL)
-2. Completar cliente, industria, moneda, conceptos, drivers y pricing
+2. Completar cliente, industria, conceptos (con moneda por línea), drivers y pricing
 3. Calcular costeo
 4. Calcular pricing
 5. Generar / copiar tablas comerciales
@@ -30,7 +30,7 @@ Fuera de alcance en v1 (rutas redirigen a dashboard): escenarios, documentos, ap
 
 - No inventar montos financieros: la IA solo propone estructura (cantidades y costos en 0).
 - Persistencia v1: `localStorage` del navegador.
-- Moneda de trabajo: USD o COP (label; sin FX).
+- Moneda por concepto: USD o COP (sin FX). Pricing consolidado exige una sola moneda en el proyecto.
 - Métodos de pricing en UI: cost-plus, margen objetivo, híbrido fijo + variable.
 - Prisma/schema existe como base futura; no alimenta la UI en v1.
 
