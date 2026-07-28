@@ -11,23 +11,20 @@ export default function ScenariosPage() {
 
   return (
     <AppShell
-      title="Escenarios y sensibilidad"
-      subtitle="Los escenarios se construyen sobre tu modelo base, solo con deltas que tú definas."
+      title="Escenarios"
       actions={<ProjectSwitcher onChange={setProject} />}
     >
       {!project ? (
         <EmptyState
-          title="Sin proyecto activo"
-          description="Primero crea y completa una plantilla con tus datos."
+          title="Sin proyecto"
           actionHref="/solutions/new"
           actionLabel="Nuevo proyecto"
         />
       ) : (
         <EmptyState
-          title="Escenarios listos para configurar"
-          description={`Proyecto activo: ${project.title || "Sin título"}. En la siguiente iteración podrás cargar deltas manuales sobre esta base. No se generan escenarios con cifras inventadas.`}
+          title="En desarrollo"
           actionHref={`/templates/${project.id}`}
-          actionLabel="Volver a la plantilla"
+          actionLabel="Plantilla"
         />
       )}
     </AppShell>

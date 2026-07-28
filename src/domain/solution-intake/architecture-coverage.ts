@@ -138,7 +138,7 @@ const COMMON_DOMAINS: CostDomain[] = [
       frequency: "monthly",
       rationale:
         "Dominio de arquitectura: sin observabilidad y datos el run-cost queda incompleto.",
-      sourceHint: "Confirmar si aplica al alcance",
+      sourceHint: "",
     },
   },
   {
@@ -341,7 +341,7 @@ const LOGISTICS_EXTRA: CostDomain[] = [
       timing: "recurring",
       frequency: "monthly",
       rationale: "Si hay inventario o cross-dock, debe tener línea propia.",
-      sourceHint: "Confirmar si aplica al alcance",
+      sourceHint: "",
     },
   },
 ];
@@ -478,8 +478,8 @@ export function assessArchitectureCoverage(
     scorePct,
     businessImpactNote:
       missingCritical.length > 0
-        ? `Hay ${missingCritical.length} dominio(s) crítico(s) sin línea de costo. Cotizar así expone margen y compromiso comercial.`
-        : "Cobertura crítica completa a nivel de estructura. Valida montos reales antes de cotizar.",
+        ? `${missingCritical.length} dominio(s) crítico(s) sin cubrir.`
+        : "",
   };
 }
 

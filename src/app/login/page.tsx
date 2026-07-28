@@ -10,11 +10,8 @@ export default function LoginPage() {
           Meridian
         </div>
         <h1 className="mt-2 font-[family-name:var(--font-poppins)] text-2xl font-semibold tracking-[-0.02em]">
-          Acceso al workspace
+          Acceso
         </h1>
-        <p className="mt-2 text-[13px] text-white/65">
-          Herramienta de consultoría financiera. Sin datos precargados.
-        </p>
         <form className="mt-6 space-y-3">
           <label className="block text-[12px] text-white/70">
             Correo corporativo
@@ -34,7 +31,7 @@ export default function LoginPage() {
             />
           </label>
           <Link href="/dashboard" className="mt-2 block">
-            <Button className="w-full">Entrar al workspace</Button>
+            <Button className="w-full">Entrar</Button>
           </Link>
         </form>
       </div>

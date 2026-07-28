@@ -57,7 +57,6 @@ export function buildInvestmentSummary(
       { cells: ["Descuento efectivo", pct(pricing.effectiveDiscountPct)] },
       { cells: ["Margen bruto", pct(pricing.grossMarginPct)] },
     ],
-    footnotes: [`Referencia de versión: ${versionRef} · Moneda: ${currency}`],
   };
 }
 
@@ -80,9 +79,6 @@ export function buildCostStructure(
         `${c.sharePct.toFixed(1)}%`,
       ],
     })),
-    footnotes: [
-      `Total: ${money(cost.totalCost, currency)} · Versión ${versionRef} · ${currency}`,
-    ],
   };
 }
 
@@ -172,7 +168,6 @@ export function buildExecutiveProfitability(
         ],
       },
     ],
-    footnotes: [`Congelado a versión ${versionRef} · Moneda: ${currency}`],
   };
 }
 

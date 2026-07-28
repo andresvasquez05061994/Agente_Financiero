@@ -7,8 +7,6 @@ import { ProjectSwitcher } from "@/components/projects/project-switcher";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MetricStrip } from "@/components/ui/metric-strip";
 import { Panel } from "@/components/ui/panel";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { WarningBanner } from "@/components/ui/warning-banner";
 import type { UserProject } from "@/domain/project/types";
 import { validateProjectForPricing } from "@/domain/project/types";
 import {
@@ -21,6 +19,7 @@ import { formatMoney, formatPct } from "@/lib/utils";
 export default function PricingPage() {
   const [project, setProject] = useState<UserProject | null>(null);
   const validation = project ? validateProjectForPricing(project) : null;
+  const currency = project?.currency || "USD";
 
   const computed = useMemo(() => {
     if (!project || !validation?.ok || !project.pricing) return null;
@@ -36,47 +35,33 @@ export default function PricingPage() {
 
   return (
     <AppShell
-      title="Workspace de pricing"
-      subtitle="El precio se calcula solo con tus parámetros de pricing y costos capturados."
+      title="Pricing"
       actions={<ProjectSwitcher onChange={setProject} />}
     >
       {!project ? (
         <EmptyState
-          title="Sin proyecto activo"
-          description="Crea y completa una plantilla antes de generar pricing."
+          title="Sin proyecto"
           actionHref="/solutions/new"
           actionLabel="Nuevo proyecto"
         />
       ) : !validation?.ok ? (
-        <div className="space-y-4">
-          <WarningBanner items={validation?.errors ?? []} />
-          <EmptyState
-            title="Pricing incompleto"
-            description="Define método, volumen, markup o margen objetivo, y completa los costos en la plantilla."
-            actionHref={`/templates/${project.id}`}
-            actionLabel="Completar plantilla"
-          />
-        </div>
+        <EmptyState
+          title="Pricing incompleto"
+          description={validation?.errors[0]}
+          actionHref={`/templates/${project.id}`}
+          actionLabel="Editar"
+        />
       ) : computed ? (
         <div className="space-y-5">
-          {computed.pricing.requiresApproval ? (
-            <WarningBanner items={computed.pricing.approvalReasons} />
-          ) : null}
           <MetricStrip
             items={[
               {
                 label: "Precio lista",
-                value: formatMoney(
-                  computed.pricing.listPrice,
-                  project.currency || "USD",
-                ),
+                value: formatMoney(computed.pricing.listPrice, currency),
               },
               {
                 label: "Precio neto",
-                value: formatMoney(
-                  computed.pricing.netPrice,
-                  project.currency || "USD",
-                ),
+                value: formatMoney(computed.pricing.netPrice, currency),
               },
               {
                 label: "Margen bruto",
@@ -91,13 +76,13 @@ export default function PricingPage() {
                 value: formatPct(computed.pricing.effectiveDiscountPct),
               },
               {
-                label: "Headroom dto.",
+                label: "Headroom",
                 value: formatPct(computed.pricing.discountHeadroomPct),
               },
             ]}
           />
           <div className="grid gap-4 xl:grid-cols-2">
-            <Panel title="Cascada de descuentos">
+            <Panel title="Cascada">
               <table className="meridian-table">
                 <thead>
                   <tr>
@@ -111,19 +96,17 @@ export default function PricingPage() {
                     <tr key={w.label + String(w.amount)}>
                       <td className="freeze-col">{w.label}</td>
                       <td className="numeric">
-                        {formatMoney(w.amount, project.currency || "USD")}
+                        {formatMoney(w.amount, currency)}
                       </td>
                       <td className="numeric">
-                        {w.delta === 0
-                          ? "—"
-                          : formatMoney(w.delta, project.currency || "USD")}
+                        {w.delta === 0 ? "—" : formatMoney(w.delta, currency)}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </Panel>
-            <Panel title={`Parámetros usados · ${project.currency || "USD"}`}>
+            <Panel title="Parámetros">
               <dl className="space-y-2 text-[13px]">
                 <div className="flex justify-between">
                   <dt className="text-[var(--color-ink-muted)]">Método</dt>
@@ -131,7 +114,7 @@ export default function PricingPage() {
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-[var(--color-ink-muted)]">Moneda</dt>
-                  <dd>{project.currency || "USD"}</dd>
+                  <dd>{currency}</dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-[var(--color-ink-muted)]">Volumen</dt>
@@ -142,29 +125,24 @@ export default function PricingPage() {
                 <div className="flex justify-between">
                   <dt className="text-[var(--color-ink-muted)]">Costo total</dt>
                   <dd className="tabular-nums">
-                    {formatMoney(
-                      computed.cost.totalCost,
-                      project.currency || "USD",
-                    )}
+                    {formatMoney(computed.cost.totalCost, currency)}
                   </dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt className="text-[var(--color-ink-muted)]">Aprobación</dt>
-                  <dd>
-                    {computed.pricing.requiresApproval ? (
-                      <StatusBadge tone="warning">Requerida</StatusBadge>
-                    ) : (
-                      <StatusBadge tone="success">Dentro de piso</StatusBadge>
-                    )}
-                  </dd>
-                </div>
+                {computed.pricing.requiresApproval ? (
+                  <div className="flex justify-between">
+                    <dt className="text-[var(--color-ink-muted)]">Estado</dt>
+                    <dd className="text-[var(--color-warning)]">
+                      Requiere aprobación
+                    </dd>
+                  </div>
+                ) : null}
               </dl>
-              <div className="mt-4 text-[12px]">
+              <div className="mt-4">
                 <Link
                   href="/commercial-tables"
-                  className="text-[var(--color-accent)] underline-offset-2 hover:underline"
+                  className="text-[12px] text-[var(--color-accent)] underline-offset-2 hover:underline"
                 >
-                  Generar tablas comerciales →
+                  Tablas comerciales →
                 </Link>
               </div>
             </Panel>

@@ -8,7 +8,7 @@ export function EmptyState({
   actionLabel,
 }: {
   title: string;
-  description: string;
+  description?: string;
   actionHref?: string;
   actionLabel?: string;
 }) {
@@ -17,9 +17,11 @@ export function EmptyState({
       <h3 className="text-[1.05rem] font-semibold tracking-[-0.02em] text-[var(--color-ink)]">
         {title}
       </h3>
-      <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--color-ink-muted)]">
-        {description}
-      </p>
+      {description ? (
+        <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[var(--color-ink-muted)]">
+          {description}
+        </p>
+      ) : null}
       {actionHref && actionLabel ? (
         <Link href={actionHref} className="mt-5">
           <Button>{actionLabel}</Button>

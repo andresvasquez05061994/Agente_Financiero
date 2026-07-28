@@ -41,11 +41,6 @@ export async function fetchSolutionUrl(url: string): Promise<{
     }
 
     const text = htmlToText(raw);
-    if (text.length < 80) {
-      warnings.push(
-        "El contenido extraído es corto; el análisis puede ser incompleto.",
-      );
-    }
     return { text: text.slice(0, 20000), warnings };
   } finally {
     clearTimeout(timeout);

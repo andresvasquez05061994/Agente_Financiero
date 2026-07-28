@@ -6,7 +6,6 @@ import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
-import { StatusBadge } from "@/components/ui/status-badge";
 import { listProjects, setActiveProjectId } from "@/domain/project/storage";
 import type { UserProject } from "@/domain/project/types";
 import {
@@ -23,26 +22,22 @@ export default function DashboardPage() {
 
   return (
     <AppShell
-      title="Workspace"
-      subtitle="Plataforma de consultoría: tú capturas los datos del proyecto, guardas la plantilla y generas pricing. Sin información inventada."
+      title="Proyectos"
       actions={
         <Link href="/solutions/new">
-          <Button>Nuevo proyecto</Button>
+          <Button>Nuevo</Button>
         </Link>
       }
     >
       {!projects.length ? (
         <EmptyState
-          title="Sin proyectos todavía"
-          description="Crea un proyecto en blanco o genera solo la estructura técnica desde un prompt/URL. Los montos, volúmenes y márgenes los ingresas tú."
+          title="Sin proyectos"
+          description="Sin registros."
           actionHref="/solutions/new"
-          actionLabel="Crear proyecto"
+          actionLabel="Nuevo proyecto"
         />
       ) : (
-        <Panel
-          title="Tus proyectos"
-          description={`${projects.length} plantilla(s) guardada(s) en este navegador.`}
-        >
+        <Panel>
           <div className="overflow-auto">
             <table className="meridian-table">
               <thead>
@@ -50,8 +45,9 @@ export default function DashboardPage() {
                   <th>Proyecto</th>
                   <th>Cliente</th>
                   <th>Industria</th>
-                  <th>Recursos</th>
-                  <th>Costing</th>
+                  <th>Moneda</th>
+                  <th>Conceptos</th>
+                  <th>Costeo</th>
                   <th>Pricing</th>
                   <th>Actualizado</th>
                   <th></th>
@@ -68,16 +64,13 @@ export default function DashboardPage() {
                       </td>
                       <td>{p.clientName || "—"}</td>
                       <td>{p.industry || "—"}</td>
+                      <td>{p.currency || "USD"}</td>
                       <td className="numeric">{p.resources.length}</td>
-                      <td>
-                        <StatusBadge tone={costing.ok ? "success" : "warning"}>
-                          {costing.ok ? "Listo" : "Incompleto"}
-                        </StatusBadge>
+                      <td className="text-[12px] text-[var(--color-ink-muted)]">
+                        {costing.ok ? "OK" : "Pendiente"}
                       </td>
-                      <td>
-                        <StatusBadge tone={pricing.ok ? "success" : "warning"}>
-                          {pricing.ok ? "Listo" : "Incompleto"}
-                        </StatusBadge>
+                      <td className="text-[12px] text-[var(--color-ink-muted)]">
+                        {pricing.ok ? "OK" : "Pendiente"}
                       </td>
                       <td className="text-[12px] text-[var(--color-ink-muted)]">
                         {new Date(p.updatedAt).toLocaleString()}

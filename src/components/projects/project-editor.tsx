@@ -20,8 +20,6 @@ import { ensureArchitectureCompleteness } from "@/domain/solution-intake/archite
 import { ArchitectureCoveragePanel } from "@/components/projects/architecture-coverage-panel";
 import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { WarningBanner } from "@/components/ui/warning-banner";
 import { formatMoney } from "@/lib/utils";
 import {
   BEHAVIOR_OPTIONS,
@@ -62,7 +60,6 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
     currency: initial.currency === "COP" ? "COP" : "USD",
   });
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
-  const [messages, setMessages] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const currency = project.currency || "USD";
 
@@ -147,8 +144,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
     const saved = saveProject(project);
     setActiveProjectId(saved.id);
     setProject(saved);
-    setSavedMsg(`Guardado · ${new Date(saved.updatedAt).toLocaleString()}`);
-    setMessages([]);
+    setSavedMsg("Guardado");
   }
 
   async function onImportExcel(file: File) {
@@ -163,32 +159,29 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
         drivers: imported.drivers,
         assumptions: imported.assumptions,
       });
-      setMessages([
-        "Estructura importada desde Excel. Verifica que cantidades y costos sean los tuyos.",
-      ]);
-    } catch (e) {
-      setMessages([
-        e instanceof Error ? e.message : "No se pudo importar el Excel.",
-      ]);
+    } catch {
+      /* ignore */
     }
   }
 
   return (
     <div className="space-y-4">
-      <WarningBanner items={[...messages, ...costingCheck.errors.slice(0, 4)]} />
-
       <Panel
-        title="Datos del proyecto"
-        description="Solo información que tú captures. Nada se inventa."
+        title="Proyecto"
         actions={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {savedMsg ? (
+              <span className="text-[12px] text-[var(--color-ink-muted)]">
+                {savedMsg}
+              </span>
+            ) : null}
             <Button variant="secondary" onClick={() => downloadExcel(projectToBlueprint(project))}>
-              Exportar Excel
+              Excel
             </Button>
             <Button variant="secondary" onClick={() => fileRef.current?.click()}>
-              Importar Excel
+              Importar
             </Button>
-            <Button onClick={onSave}>Guardar plantilla</Button>
+            <Button onClick={onSave}>Guardar</Button>
             <input
               ref={fileRef}
               type="file"
@@ -286,18 +279,11 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
             </Field>
           </div>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2 text-[12px]">
-          <StatusBadge>
-            {project.resources.length} conceptos ·{" "}
-            {formatMoney(total, currency)} · {currency}
-          </StatusBadge>
-          {savedMsg ? <StatusBadge tone="success">{savedMsg}</StatusBadge> : null}
-          <StatusBadge tone={costingCheck.ok ? "success" : "warning"}>
-            Costeo: {costingCheck.ok ? "listo" : "incompleto"}
-          </StatusBadge>
-          <StatusBadge tone={pricingCheck.ok ? "success" : "warning"}>
-            Pricing: {pricingCheck.ok ? "listo" : "incompleto"}
-          </StatusBadge>
+        <div className="mt-3 text-[12px] text-[var(--color-ink-muted)]">
+          {project.resources.length} conceptos ·{" "}
+          {formatMoney(total, currency)} · {currency}
+          {!costingCheck.ok ? " · costeo pendiente" : ""}
+          {!pricingCheck.ok ? " · pricing pendiente" : ""}
         </div>
       </Panel>
 
@@ -305,27 +291,19 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
         resources={project.resources}
         industry={project.industry}
         onEnsureCritical={() => {
-          const { resources, addedDomainIds } = ensureArchitectureCompleteness(
+          const { resources } = ensureArchitectureCompleteness(
             project.resources,
             project.industry || "technology",
           );
           patch({ resources });
-          setMessages(
-            addedDomainIds.length
-              ? [
-                  `Se agregaron ${addedDomainIds.length} dominio(s) crítico(s) sin montos. Complétalos antes de cotizar.`,
-                ]
-              : ["La cobertura crítica ya estaba completa."],
-          );
         }}
       />
 
       <Panel
-        title="Plantilla de costeo"
-        description={`Conceptos en ${currency}. Agrega o elimina filas. Cantidad y costo unitario los capturas tú.`}
+        title="Costeo"
         actions={
           <Button variant="secondary" onClick={addResource}>
-            + Agregar concepto
+            + Concepto
           </Button>
         }
       >
@@ -354,8 +332,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                     colSpan={12}
                     className="py-8 text-center text-[var(--color-ink-muted)]"
                   >
-                    Sin conceptos. Usa «+ Agregar concepto» o genera estructura
-                    desde Nuevo proyecto (sin montos).
+                    Sin conceptos.
                   </td>
                 </tr>
               ) : (
@@ -532,7 +509,6 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel
           title="Drivers"
-          description="Volúmenes operativos capturados por ti."
           actions={
             <Button
               variant="secondary"
@@ -546,7 +522,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                       label: "",
                       unit: "",
                       quantity: 0,
-                      source: "Captura del usuario",
+                      source: "",
                       owner: "",
                     },
                   ],
@@ -646,10 +622,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
           </table>
         </Panel>
 
-        <Panel
-          title="Pricing (definido por ti)"
-          description={`Parámetros en ${currency}. Sin estos no se genera precio.`}
-        >
+        <Panel title="Pricing">
           <div className="grid gap-3">
             <Field label="Método">
               <select

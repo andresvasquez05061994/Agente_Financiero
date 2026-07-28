@@ -118,20 +118,16 @@ export function validateProjectForCosting(project: UserProject): ProjectValidati
     if (!r.name.trim()) errors.push("Hay recursos sin nombre.");
     if (!r.unit.trim()) errors.push(`Recurso "${r.name || "sin nombre"}": falta unidad.`);
     if (r.estimatedQuantity <= 0) {
-      errors.push(`Recurso "${r.name}": la cantidad debe ser ingresada por ti (> 0).`);
+      errors.push(`Recurso "${r.name}": cantidad requerida.`);
     }
     if (r.unitCostEstimate < 0) {
-      errors.push(`Recurso "${r.name}": el costo unitario no puede ser negativo.`);
-    }
-    // unitCostEstimate === 0 is allowed only if user explicitly set it; warn
-    if (r.unitCostEstimate === 0) {
-      warnings.push(`Recurso "${r.name}": costo unitario en 0. Confirma si es intencional.`);
+      errors.push(`Recurso "${r.name}": costo unitario inválido.`);
     }
   }
 
   for (const d of project.drivers) {
     if (!d.code.trim() || !d.label.trim()) {
-      errors.push("Hay drivers incompletos (código/label).");
+      errors.push("Hay drivers incompletos.");
     }
   }
 
@@ -141,14 +137,7 @@ export function validateProjectForCosting(project: UserProject): ProjectValidati
       project.industry,
     );
     for (const missing of coverage.missingCritical) {
-      errors.push(
-        `Falta dominio crítico de arquitectura: ${missing.label}. Cotizar sin esto impacta el negocio.`,
-      );
-    }
-    if (coverage.missingOptional.length) {
-      warnings.push(
-        `Dominios opcionales sin cubrir: ${coverage.missingOptional.map((m) => m.label).join(", ")}.`,
-      );
+      errors.push(`Falta dominio crítico: ${missing.label}.`);
     }
   }
 
@@ -161,16 +150,16 @@ export function validateProjectForPricing(project: UserProject): ProjectValidati
   const warnings = [...base.warnings];
 
   if (!project.pricing) {
-    errors.push("Define la estrategia de pricing (método, volumen, piso de margen).");
+    errors.push("Define pricing (método, volumen, margen).");
   } else {
     if (project.pricing.expectedVolume <= 0) {
-      errors.push("El volumen esperado debe ser ingresado (> 0).");
+      errors.push("Volumen esperado requerido.");
     }
     if (
       project.pricing.method === "cost_plus" &&
       (project.pricing.markup == null || project.pricing.markup < 0)
     ) {
-      errors.push("Indica el markup para cost-plus.");
+      errors.push("Markup requerido para cost-plus.");
     }
     if (
       project.pricing.method === "target_margin" &&
@@ -178,10 +167,7 @@ export function validateProjectForPricing(project: UserProject): ProjectValidati
         project.pricing.targetMargin <= 0 ||
         project.pricing.targetMargin >= 1)
     ) {
-      errors.push("Indica un margen objetivo entre 0 y 1 (ej. 0.35).");
-    }
-    if (!project.assumptions.some((a) => a.isCritical)) {
-      warnings.push("No hay supuestos marcados como críticos.");
+      errors.push("Margen objetivo inválido (0–1).");
     }
   }
 

@@ -6,7 +6,6 @@ import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
-import { StatusBadge } from "@/components/ui/status-badge";
 import {
   deleteProject,
   listProjects,
@@ -27,20 +26,19 @@ export default function TemplatesPage() {
 
   return (
     <AppShell
-      title="Plantillas guardadas"
-      subtitle="Tus plantillas de proyecto. Duplica editando y guardando; exporta a Excel cuando quieras."
+      title="Plantillas"
       actions={
         <Link href="/solutions/new">
-          <Button>Nueva plantilla</Button>
+          <Button>Nueva</Button>
         </Link>
       }
     >
       {!items.length ? (
         <EmptyState
-          title="No hay plantillas"
-          description="Crea una en blanco o genera estructura desde prompt/URL. Los datos financieros los capturas tú."
+          title="Sin plantillas"
+          description="Sin registros."
           actionHref="/solutions/new"
-          actionLabel="Crear plantilla"
+          actionLabel="Nueva plantilla"
         />
       ) : (
         <Panel>
@@ -52,7 +50,7 @@ export default function TemplatesPage() {
                   <th>Cliente</th>
                   <th>Industria</th>
                   <th>Origen</th>
-                  <th>Recursos</th>
+                  <th>Conceptos</th>
                   <th>Actualizado</th>
                   <th></th>
                 </tr>
@@ -65,14 +63,12 @@ export default function TemplatesPage() {
                     </td>
                     <td>{item.clientName || "—"}</td>
                     <td>{item.industry || "—"}</td>
-                    <td>
-                      <StatusBadge>
-                        {item.sourceType === "url"
-                          ? "URL"
-                          : item.sourceType === "blank"
-                            ? "Manual"
-                            : "Prompt"}
-                      </StatusBadge>
+                    <td className="text-[12px] text-[var(--color-ink-muted)]">
+                      {item.sourceType === "url"
+                        ? "URL"
+                        : item.sourceType === "blank"
+                          ? "Manual"
+                          : "Prompt"}
                     </td>
                     <td className="numeric">{item.resources.length}</td>
                     <td className="text-[12px] text-[var(--color-ink-muted)]">

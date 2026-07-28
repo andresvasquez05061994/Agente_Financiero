@@ -235,7 +235,7 @@ export function importBlueprintFromExcel(
     resources,
     drivers,
     assumptions,
-    risks: fallback?.risks ?? ["Importado desde Excel — validar consistencia."],
+    risks: fallback?.risks ?? [],
     openQuestions: fallback?.openQuestions ?? [],
     createdAt: fallback?.createdAt || now,
     updatedAt: now,

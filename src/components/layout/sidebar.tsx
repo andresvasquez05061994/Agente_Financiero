@@ -36,15 +36,9 @@ export function Sidebar() {
   return (
     <aside className="flex h-screen w-[240px] shrink-0 flex-col bg-[var(--color-sidebar)] text-[var(--color-sidebar-text)]">
       <div className="border-b border-white/10 px-5 py-6">
-        <div className="text-[11px] uppercase tracking-[0.14em] text-[var(--color-sidebar-muted)]">
-          Financial systems
-        </div>
-        <div className="mt-1 text-[1.35rem] font-semibold tracking-[-0.02em] text-white">
+        <div className="text-[1.35rem] font-semibold tracking-[-0.02em] text-white">
           Meridian
         </div>
-        <p className="mt-1 text-[12px] leading-snug text-[var(--color-sidebar-muted)]">
-          Consultoría · tus datos · tu pricing
-        </p>
       </div>
 
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-4">
@@ -71,10 +65,7 @@ export function Sidebar() {
       </nav>
 
       <div className="border-t border-white/10 px-4 py-4 text-[11px] text-[var(--color-sidebar-muted)]">
-        <div className="font-medium text-[var(--color-sidebar-text)]">
-          Ingeniero financiero
-        </div>
-        <div className="mt-0.5">Workspace consultivo · v0.1</div>
+        v0.1
       </div>
     </aside>
   );

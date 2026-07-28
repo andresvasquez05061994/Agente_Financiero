@@ -22,10 +22,9 @@ export function CommercialTablePreview({
   return (
     <Panel
       title={table.title}
-      description={`Versión fijada: ${table.versionRef}`}
       actions={
         <Button variant="secondary" onClick={onCopy}>
-          {copied ? "Copiado" : "Copiar tabla"}
+          {copied ? "Copiado" : "Copiar"}
         </Button>
       }
     >
@@ -54,13 +53,6 @@ export function CommercialTablePreview({
           </tbody>
         </table>
       </div>
-      {table.footnotes?.length ? (
-        <ul className="mt-3 space-y-1 text-[11px] text-[var(--color-ink-muted)]">
-          {table.footnotes.map((f) => (
-            <li key={f}>{f}</li>
-          ))}
-        </ul>
-      ) : null}
     </Panel>
   );
 }

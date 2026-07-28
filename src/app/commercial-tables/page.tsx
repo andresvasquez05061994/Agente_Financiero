@@ -5,7 +5,6 @@ import { AppShell } from "@/components/layout/app-shell";
 import { ProjectSwitcher } from "@/components/projects/project-switcher";
 import { CommercialTablePreview } from "@/components/commercial/commercial-table-preview";
 import { EmptyState } from "@/components/ui/empty-state";
-import { WarningBanner } from "@/components/ui/warning-banner";
 import type { UserProject } from "@/domain/project/types";
 import { validateProjectForPricing } from "@/domain/project/types";
 import {
@@ -28,6 +27,7 @@ export default function CommercialTablesPage() {
   const tables = useMemo(() => {
     if (!project || !validation?.ok || !project.pricing) return [];
     const versionRef = `${project.id}-v1`;
+    const currency = project.currency || "USD";
     const cost = calculateCosting(
       projectToCostLines(project),
       projectToDrivers(project),
@@ -35,7 +35,6 @@ export default function CommercialTablesPage() {
       project.pricing.contractMonths ?? 12,
     );
     const pricing = calculatePricing(cost, project.pricing);
-    const currency = project.currency || "USD";
     return [
       buildInvestmentSummary(
         versionRef,
@@ -53,26 +52,21 @@ export default function CommercialTablesPage() {
   return (
     <AppShell
       title="Tablas comerciales"
-      subtitle="Se generan únicamente cuando costing y pricing están completos con tus datos."
       actions={<ProjectSwitcher onChange={setProject} />}
     >
       {!project ? (
         <EmptyState
-          title="Sin proyecto activo"
-          description="Selecciona un proyecto con datos capturados."
+          title="Sin proyecto"
           actionHref="/solutions/new"
           actionLabel="Nuevo proyecto"
         />
       ) : !validation?.ok ? (
-        <div className="space-y-4">
-          <WarningBanner items={validation?.errors ?? []} />
-          <EmptyState
-            title="Aún no se pueden generar tablas"
-            description="Completa costos y parámetros de pricing en la plantilla."
-            actionHref={`/templates/${project.id}`}
-            actionLabel="Completar plantilla"
-          />
-        </div>
+        <EmptyState
+          title="No disponible"
+          description={validation?.errors[0]}
+          actionHref={`/templates/${project.id}`}
+          actionLabel="Editar"
+        />
       ) : (
         <div className="space-y-4">
           {tables.map((table) => (

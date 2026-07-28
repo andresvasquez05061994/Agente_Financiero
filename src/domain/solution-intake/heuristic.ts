@@ -38,7 +38,7 @@ function structureResource(
     unitCostEstimate: 0,
     confidence: "low",
     editable: true,
-    rationale: `${partial.rationale} Completa cantidad y costo unitario con datos reales.`,
+    rationale: partial.rationale,
   };
 }
 
@@ -222,7 +222,7 @@ function driversFor(industry: IndustryCode) {
         label: "Entregas",
         unit: "deliveries",
         quantity: 0,
-        source: "Captura del usuario",
+        source: "",
         owner: "",
       },
       {
@@ -231,7 +231,7 @@ function driversFor(industry: IndustryCode) {
         label: "Kilómetros",
         unit: "km",
         quantity: 0,
-        source: "Captura del usuario",
+        source: "",
         owner: "",
       },
     ];
@@ -244,7 +244,7 @@ function driversFor(industry: IndustryCode) {
         label: "Leads",
         unit: "leads",
         quantity: 0,
-        source: "Captura del usuario",
+        source: "",
         owner: "",
       },
       {
@@ -253,7 +253,7 @@ function driversFor(industry: IndustryCode) {
         label: "Pólizas emitidas",
         unit: "policies",
         quantity: 0,
-        source: "Captura del usuario",
+        source: "",
         owner: "",
       },
     ];
@@ -265,7 +265,7 @@ function driversFor(industry: IndustryCode) {
       label: "Usuarios activos",
       unit: "seats",
       quantity: 0,
-      source: "Captura del usuario",
+      source: "",
       owner: "",
     },
     {
@@ -274,7 +274,7 @@ function driversFor(industry: IndustryCode) {
       label: "Integraciones",
       unit: "systems",
       quantity: 0,
-      source: "Captura del usuario",
+      source: "",
       owner: "",
     },
   ];
@@ -322,7 +322,7 @@ export function analyzeWithHeuristic(input: {
         value: "",
         unit: "ratio",
         isCritical: true,
-        source: "Captura del usuario",
+        source: "",
       },
       {
         id: "a2",
@@ -331,18 +331,11 @@ export function analyzeWithHeuristic(input: {
         value: "",
         unit: "months",
         isCritical: true,
-        source: "Captura del usuario",
+        source: "",
       },
     ],
-    risks: [
-      "Esta salida solo propone estructura arquitectónica. No contiene costos ni volúmenes reales.",
-      "Valida cada dominio crítico antes de emitir pricing: un hueco distorsiona el margen.",
-    ],
-    openQuestions: [
-      "Completa cantidades y costos unitarios con evidencia del proyecto.",
-      "Define volumen esperado y parámetros de pricing antes de cotizar.",
-      "Confirma exclusiones explícitas de cualquier dominio marcado como opcional.",
-    ],
+    risks: [],
+    openQuestions: [],
     createdAt: now,
     updatedAt: now,
   };

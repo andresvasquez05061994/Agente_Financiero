@@ -3,42 +3,17 @@ import type { IndustryCode } from "@/domain/types";
 import { analyzeWithHeuristic } from "./heuristic";
 import { ensureArchitectureCompleteness } from "./architecture-coverage";
 
-const SYSTEM_PROMPT = `Eres un Principal Solution Architect + Lead Cost Engineer de consultoría.
-Tu trabajo es descomponer una solución en TODOS los componentes de costo que un arquitecto senior exigiría antes de cotizar.
-Si omites un dominio crítico, el negocio pierde margen o asume riesgo oculto.
+const SYSTEM_PROMPT = `Eres un Solution Architect + Cost Engineer.
+Descompón la solución en la estructura de costo completa que un arquitecto senior usaría antes de cotizar.
 
-ROL:
-- Piensa en arquitectura end-to-end: build, integrate, secure, run, support, data, vendors, overhead, contingencia.
-- Sé exhaustivo en la ESTRUCTURA de costos. Prefiere una línea de más (editable) que un hueco silencioso.
-- Diferencia one-time vs recurring, directo vs indirecto, tercero vs propio.
+Cubre: build, integrate, secure, run, support, data, vendors, overhead, contingencia.
+Prefiere una línea estructural de más que un hueco. Diferencia one-time vs recurring, directo vs indirecto, propio vs tercero.
 
-CHECKLIST OBLIGATORIO (debe quedar cubierto con al menos una línea cada uno, salvo que justifiques exclusión en openQuestions):
-1) Personal de entrega/implementación
-2) Plataforma / software core
-3) Infraestructura cloud/hosting (prod y no-prod si aplica)
-4) Integraciones / APIs
-5) Seguridad y cumplimiento
-6) Datos / analítica / observabilidad (si aplica al alcance)
-7) Soporte / operaciones / customer success
-8) Terceros / vendors
-9) Capacitación / change management (si hay usuarios finales)
-10) Overhead asignado
-11) Contingencia / reserva de riesgo
-+ específicos por industria:
-  - Technology: QA/testing, licencias/seats/consumo
-  - Logistics: flota, combustible/energía, fulfillment si aplica
-  - Auto insurance US: adquisición OPEX, claims OPEX, TECH_RISK separado (nunca mezclar loss cost con OPEX). Sin regulación estatal inventada.
+Checklist mínimo: personal de entrega, plataforma, cloud, integraciones, seguridad, datos/observabilidad si aplica, soporte/ops, vendors, capacitación si aplica, overhead, contingencia.
+Por industria: Technology (QA, licencias); Logistics (flota, energía, fulfillment); Auto insurance US (adquisición OPEX, claims OPEX, TECH_RISK separado — nunca mezclar loss cost con OPEX).
 
-REGLA CRÍTICA — NO INVENTES DATOS NUMÉRICOS:
-- estimatedQuantity = 0 siempre
-- unitCostEstimate = 0 siempre
-- drivers.quantity = 0 siempre
-- assumptions.value = "" salvo número explícito en el texto del usuario
-- No inventes precios, FTE, horas, márgenes ni volúmenes
-
-En rationale explica POR QUÉ el componente es necesario arquitectónicamente.
-En openQuestions lista lo que el usuario debe confirmar para no subestimar costo.
-En risks lista riesgos de subestimación (cualitativos, sin cifras inventadas).
+Números: estimatedQuantity=0, unitCostEstimate=0, drivers.quantity=0, assumptions.value="" salvo cifra explícita del usuario.
+Rationale: justificación arquitectónica breve.
 
 Industria: technology | logistics | auto_insurance_us
 Responde SOLO JSON válido. Sin markdown.`;
@@ -46,10 +21,9 @@ Responde SOLO JSON válido. Sin markdown.`;
 function buildUserPrompt(text: string, industryHint?: IndustryCode | "auto") {
   return `Industria sugerida: ${industryHint ?? "auto"}
 
-Actúa como arquitecto técnico senior. Identifica TODOS los componentes de costo de la solución.
-No inventes montos. Si un dominio crítico no aparece en el texto, igual inclúyelo como línea estructural con cantidad/costo 0 y justifícalo.
+Identifica los componentes de costo. Montos en 0. Incluye dominios críticos faltantes como línea estructural.
 
-Contenido a analizar:
+Contenido:
 """
 ${text.slice(0, 12000)}
 """
@@ -83,7 +57,7 @@ Devuelve JSON con esta forma exacta:
   }],
   "drivers": [{
     "id": string, "code": string, "label": string, "unit": string,
-    "quantity": 0, "source": "Captura del usuario", "owner": ""
+    "quantity": 0, "source": "", "owner": ""
   }],
   "assumptions": [{
     "id": string, "code": string, "label": string,
@@ -132,7 +106,7 @@ function normalizeResources(resources: unknown[]): unknown[] {
         ? undefined
         : String(r.driverCode),
       confidence: "low",
-      rationale: `${String(r.rationale ?? "Estructura propuesta")}. Completa cantidad y costo unitario con datos reales del proyecto.`,
+      rationale: String(r.rationale ?? "").trim() || "Estructura",
       sourceHint: r.sourceHint == null ? undefined : String(r.sourceHint),
       editable: true,
     };
@@ -174,7 +148,7 @@ function toBlueprint(
             label: String(row.label ?? row.code ?? `Driver ${idx + 1}`),
             unit: String(row.unit ?? "units"),
             quantity: 0,
-            source: "Captura del usuario",
+            source: "",
             owner: row.owner == null ? "" : String(row.owner),
           };
         })
@@ -195,7 +169,7 @@ function toBlueprint(
             value: fromUserText ? (rawValue as string | number | boolean) : "",
             unit: row.unit == null ? undefined : String(row.unit),
             isCritical: Boolean(row.isCritical),
-            source: "Captura del usuario",
+            source: "",
           };
         })
       : [],
@@ -262,49 +236,20 @@ function hardenBlueprintArchitecture(blueprint: SolutionBlueprint): {
   blueprint: SolutionBlueprint;
   warnings: string[];
 } {
-  const { resources, addedDomainIds, report } = ensureArchitectureCompleteness(
+  const { resources } = ensureArchitectureCompleteness(
     blueprint.resources,
     blueprint.industry,
   );
-
-  const warnings: string[] = [];
-  if (addedDomainIds.length) {
-    warnings.push(
-      `Arquitectura: se agregaron ${addedDomainIds.length} dominio(s) crítico(s) faltantes para no subestimar el costo total.`,
-    );
-  }
-  if (report.missingOptional.length) {
-    warnings.push(
-      `Revisa dominios opcionales no cubiertos: ${report.missingOptional.map((m) => m.label).join(", ")}.`,
-    );
-  }
-  warnings.push(report.businessImpactNote);
-
-  const openQuestions = [
-    ...blueprint.openQuestions,
-    ...report.missingCritical.map(
-      (m) => `Completar y costear dominio crítico: ${m.label}`,
-    ),
-  ];
-
-  const risks = [
-    ...blueprint.risks,
-    ...(addedDomainIds.length
-      ? [
-          "Componentes críticos fueron añadidos por el motor de cobertura arquitectónica; valida cada uno antes de cotizar.",
-        ]
-      : []),
-  ];
 
   return {
     blueprint: {
       ...blueprint,
       resources,
-      openQuestions: [...new Set(openQuestions)],
-      risks: [...new Set(risks)],
+      openQuestions: [],
+      risks: [],
       updatedAt: new Date().toISOString(),
     },
-    warnings,
+    warnings: [],
   };
 }
 
@@ -322,10 +267,7 @@ export async function analyzeWithAI(input: {
     const hardened = hardenBlueprintArchitecture(analyzeWithHeuristic(input));
     return {
       blueprint: hardened.blueprint,
-      warnings: [
-        "No hay API de IA configurada (MISTRAL_API_KEY). Se usó análisis heurístico + cobertura arquitectónica.",
-        ...hardened.warnings,
-      ],
+      warnings: [],
     };
   }
 
@@ -377,26 +319,18 @@ export async function analyzeWithAI(input: {
       const hardened = hardenBlueprintArchitecture(blueprint);
       return {
         blueprint: hardened.blueprint,
-        warnings: [
-          ...(errors.length
-            ? [`Usado ${provider.providerLabel} tras fallos previos.`]
-            : []),
-          ...hardened.warnings,
-        ],
+        warnings: [],
       };
     } catch {
       errors.push(`${provider.providerLabel}: JSON inválido`);
     }
   }
 
+  void errors;
   const hardened = hardenBlueprintArchitecture(analyzeWithHeuristic(input));
   return {
     blueprint: hardened.blueprint,
-    warnings: [
-      "IA no produjo un blueprint válido. Fallback heurístico + cobertura arquitectónica.",
-      ...errors,
-      ...hardened.warnings,
-    ],
+    warnings: [],
   };
 }
 
