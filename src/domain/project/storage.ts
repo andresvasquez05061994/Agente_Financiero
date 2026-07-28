@@ -4,9 +4,14 @@ const KEY = "meridian.userProjects.v1";
 const ACTIVE_KEY = "meridian.activeProjectId";
 
 function normalizeProject(p: UserProject): UserProject {
+  const currency = p.currency === "COP" ? "COP" : "USD";
   return {
     ...p,
-    currency: p.currency === "COP" ? "COP" : "USD",
+    currency,
+    resources: (p.resources ?? []).map((r) => ({
+      ...r,
+      currency: r.currency === "COP" ? "COP" : "USD",
+    })),
   };
 }
 

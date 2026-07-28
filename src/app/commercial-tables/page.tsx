@@ -6,7 +6,10 @@ import { ProjectSwitcher } from "@/components/projects/project-switcher";
 import { CommercialTablePreview } from "@/components/commercial/commercial-table-preview";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { UserProject } from "@/domain/project/types";
-import { validateProjectForPricing } from "@/domain/project/types";
+import {
+  consolidatedCurrency,
+  validateProjectForPricing,
+} from "@/domain/project/types";
 import {
   projectToCostLines,
   projectToDrivers,
@@ -27,7 +30,7 @@ export default function CommercialTablesPage() {
   const tables = useMemo(() => {
     if (!project || !validation?.ok || !project.pricing) return [];
     const versionRef = `${project.id}-v1`;
-    const currency = project.currency || "USD";
+    const currency = consolidatedCurrency(project) || project.currency || "USD";
     const cost = calculateCosting(
       projectToCostLines(project),
       projectToDrivers(project),

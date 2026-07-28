@@ -29,11 +29,17 @@ function detectIndustry(text: string, hint?: IndustryCode | "auto"): IndustryCod
 function structureResource(
   partial: Omit<
     TechnicalResource,
-    "id" | "editable" | "estimatedQuantity" | "unitCostEstimate" | "confidence"
-  > & { id: string },
+    | "id"
+    | "editable"
+    | "estimatedQuantity"
+    | "unitCostEstimate"
+    | "confidence"
+    | "currency"
+  > & { id: string; currency?: TechnicalResource["currency"] },
 ): TechnicalResource {
   return {
     ...partial,
+    currency: partial.currency === "COP" ? "COP" : "USD",
     estimatedQuantity: 0,
     unitCostEstimate: 0,
     confidence: "low",

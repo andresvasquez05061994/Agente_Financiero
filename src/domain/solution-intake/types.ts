@@ -24,6 +24,8 @@ export const TechnicalResourceSchema = z.object({
     "other",
   ]),
   unit: z.string(),
+  /** Moneda del concepto (USD | COP). */
+  currency: z.enum(["USD", "COP"]).default("USD"),
   estimatedQuantity: z.number().nonnegative(),
   unitCostEstimate: z.number().nonnegative(),
   behavior: z.enum([

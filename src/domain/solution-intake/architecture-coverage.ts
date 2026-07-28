@@ -13,7 +13,12 @@ export interface CostDomain {
   match: RegExp;
   resourceTemplate: Omit<
     TechnicalResource,
-    "id" | "estimatedQuantity" | "unitCostEstimate" | "confidence" | "editable"
+    | "id"
+    | "estimatedQuantity"
+    | "unitCostEstimate"
+    | "confidence"
+    | "editable"
+    | "currency"
   >;
   critical: boolean;
 }
@@ -502,6 +507,7 @@ export function ensureArchitectureCompleteness(
       id: `arch-${domain.id}-${Date.now()}-${addedDomainIds.length}`,
       ...domain.resourceTemplate,
       behavior: domain.resourceTemplate.behavior,
+      currency: "USD",
       estimatedQuantity: 0,
       unitCostEstimate: 0,
       confidence: "low",

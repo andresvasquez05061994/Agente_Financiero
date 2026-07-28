@@ -95,6 +95,7 @@ function normalizeResources(resources: unknown[]): unknown[] {
       subcategory: r.subcategory == null ? undefined : String(r.subcategory),
       resourceType: String(r.resourceType ?? "other"),
       unit: String(r.unit ?? "USD"),
+      currency: r.currency === "COP" ? "COP" : "USD",
       // Nunca aceptar montos inventados por el modelo
       estimatedQuantity: 0,
       unitCostEstimate: 0,

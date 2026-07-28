@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import type { PricingConfigInput } from "@/domain/types";
 import type { TechnicalResource } from "@/domain/solution-intake/types";
 import {
@@ -10,6 +10,8 @@ import {
 } from "@/domain/solution-intake/excel";
 import type { SolutionBlueprint } from "@/domain/solution-intake/types";
 import {
+  consolidatedCurrency,
+  projectCurrencies,
   type UserProject,
   validateProjectForCosting,
   validateProjectForPricing,
@@ -22,12 +24,11 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/ui/panel";
 import { formatMoney } from "@/lib/utils";
 import {
-  BEHAVIOR_OPTIONS,
   CURRENCY_OPTIONS,
   FREQUENCY_OPTIONS,
-  NATURE_OPTIONS,
   PRICING_METHOD_OPTIONS,
-  TIMING_OPTIONS,
+  TYPE_OPTIONS,
+  resourceCurrency,
   type ProjectCurrency,
 } from "@/lib/costing-labels";
 
@@ -58,11 +59,15 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
   const [project, setProject] = useState<UserProject>({
     ...initial,
     currency: initial.currency === "COP" ? "COP" : "USD",
+    resources: initial.resources.map((r) => ({
+      ...r,
+      currency: resourceCurrency(r.currency, initial.currency || "USD"),
+    })),
   });
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const [editingIds, setEditingIds] = useState<Set<string>>(() => new Set());
   const fileRef = useRef<HTMLInputElement>(null);
-  const currency = project.currency || "USD";
 
   const costingCheck = useMemo(
     () => validateProjectForCosting(project),
@@ -73,17 +78,25 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
     [project],
   );
 
-  const total = useMemo(
-    () =>
-      project.resources.reduce(
-        (acc, r) => acc + r.estimatedQuantity * r.unitCostEstimate,
-        0,
-      ),
-    [project.resources],
-  );
+  const totalsByCurrency = useMemo(() => {
+    const map = new Map<ProjectCurrency, number>();
+    for (const r of project.resources) {
+      const cur = resourceCurrency(r.currency, project.currency || "USD");
+      map.set(
+        cur,
+        (map.get(cur) || 0) + r.estimatedQuantity * r.unitCostEstimate,
+      );
+    }
+    return map;
+  }, [project.resources, project.currency]);
 
   function patch(p: Partial<UserProject>) {
-    setProject((prev) => ({ ...prev, ...p, updatedAt: new Date().toISOString() }));
+    setProject((prev) => {
+      const next = { ...prev, ...p, updatedAt: new Date().toISOString() };
+      const sole = consolidatedCurrency(next);
+      if (sole) next.currency = sole;
+      return next;
+    });
     setSavedMsg(null);
   }
 
@@ -96,15 +109,18 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
   }
 
   function addResource() {
+    const id = `res-${Date.now()}`;
+    setEditingIds((prev) => new Set(prev).add(id));
     patch({
       resources: [
         ...project.resources,
         {
-          id: `res-${Date.now()}`,
+          id,
           name: "",
           category: "",
           resourceType: "other",
           unit: "",
+          currency: "USD",
           estimatedQuantity: 0,
           unitCostEstimate: 0,
           behavior: "fixed",
@@ -112,7 +128,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
           timing: "recurring",
           frequency: "monthly",
           confidence: "low",
-          rationale: "Agregado por el usuario",
+          rationale: "",
           editable: true,
         },
       ],
@@ -124,12 +140,26 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
     const label = target?.name?.trim() || "este concepto";
     if (
       typeof window !== "undefined" &&
-      !window.confirm(`¿Eliminar el concepto «${label}» de la plantilla?`)
+      !window.confirm(`¿Eliminar el concepto «${label}»?`)
     ) {
       return;
     }
+    setEditingIds((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
     patch({
       resources: project.resources.filter((x) => x.id !== id),
+    });
+  }
+
+  function toggleEdit(id: string) {
+    setEditingIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
     });
   }
 
@@ -247,21 +277,6 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
               </option>
             </select>
           </Field>
-          <Field label="Moneda *">
-            <select
-              className="field"
-              value={currency}
-              onChange={(e) =>
-                patch({ currency: e.target.value as ProjectCurrency })
-              }
-            >
-              {CURRENCY_OPTIONS.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </Field>
           <Field label="Caso de uso">
             <input
               className="field"
@@ -287,8 +302,16 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
           </div>
         </div>
         <div className="mt-3 text-[12px] text-[var(--color-ink-muted)]">
-          {project.resources.length} conceptos ·{" "}
-          {formatMoney(total, currency)} · {currency}
+          {project.resources.length} conceptos
+          {Array.from(totalsByCurrency.entries()).map(([cur, amount]) => (
+            <span key={cur}>
+              {" "}
+              · {formatMoney(amount, cur)}
+            </span>
+          ))}
+          {projectCurrencies(project).length > 1
+            ? " · monedas mixtas"
+            : ""}
           {!costingCheck.ok ? " · costeo pendiente" : ""}
           {!pricingCheck.ok ? " · pricing pendiente" : ""}
         </div>
@@ -318,17 +341,14 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
           <table className="meridian-table">
             <thead>
               <tr>
-                <th>Concepto *</th>
-                <th>Categoría *</th>
-                <th>Unidad *</th>
-                <th>Cantidad *</th>
-                <th>Costo unit. ({currency}) *</th>
-                <th>Total ({currency})</th>
-                <th>Comportamiento</th>
-                <th>Naturaleza</th>
-                <th>Temporalidad</th>
+                <th>Concepto</th>
+                <th>Categoría</th>
+                <th>Moneda</th>
+                <th>Unidad de medida</th>
+                <th>Unidades</th>
+                <th>Costo</th>
                 <th>Frecuencia</th>
-                <th>Driver</th>
+                <th>Tipo</th>
                 <th className="sticky-action">Acción</th>
               </tr>
             </thead>
@@ -336,177 +356,200 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
               {!project.resources.length ? (
                 <tr>
                   <td
-                    colSpan={12}
+                    colSpan={9}
                     className="py-8 text-center text-[var(--color-ink-muted)]"
                   >
                     Sin conceptos.
                   </td>
                 </tr>
               ) : (
-                project.resources.map((r) => (
-                  <tr key={r.id}>
-                    <td className="freeze-col min-w-[160px]">
-                      <input
-                        className="w-full bg-transparent outline-none"
-                        value={r.name}
-                        placeholder="Nombre del concepto"
-                        onChange={(e) =>
-                          updateResource(r.id, { name: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td>
-                      <input
-                        className="w-28 bg-transparent outline-none"
-                        value={r.category}
-                        placeholder="Categoría"
-                        onChange={(e) =>
-                          updateResource(r.id, { category: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td>
-                      <input
-                        className="w-20 bg-transparent outline-none"
-                        value={r.unit}
-                        placeholder="ej. FTE"
-                        onChange={(e) =>
-                          updateResource(r.id, { unit: e.target.value })
-                        }
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="number"
-                        min={0}
-                        className="w-20 bg-transparent text-right outline-none"
-                        value={r.estimatedQuantity || ""}
-                        placeholder="—"
-                        onChange={(e) =>
-                          updateResource(r.id, {
-                            estimatedQuantity: Number(e.target.value || 0),
-                          })
-                        }
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="number"
-                        min={0}
-                        className="w-24 bg-transparent text-right outline-none"
-                        value={r.unitCostEstimate || ""}
-                        placeholder="—"
-                        onChange={(e) =>
-                          updateResource(r.id, {
-                            unitCostEstimate: Number(e.target.value || 0),
-                          })
-                        }
-                      />
-                    </td>
-                    <td className="numeric">
-                      {formatMoney(
-                        r.estimatedQuantity * r.unitCostEstimate,
-                        currency,
-                      )}
-                    </td>
-                    <td>
-                      <select
-                        className="bg-transparent text-[12px]"
-                        value={r.behavior}
-                        onChange={(e) =>
-                          updateResource(r.id, {
-                            behavior: e.target
-                              .value as TechnicalResource["behavior"],
-                          })
-                        }
-                      >
-                        {BEHAVIOR_OPTIONS.map((b) => (
-                          <option key={b.value} value={b.value}>
-                            {b.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <select
-                        className="bg-transparent text-[12px]"
-                        value={r.nature}
-                        onChange={(e) =>
-                          updateResource(r.id, {
-                            nature: e.target
-                              .value as TechnicalResource["nature"],
-                          })
-                        }
-                      >
-                        {NATURE_OPTIONS.map((b) => (
-                          <option key={b.value} value={b.value}>
-                            {b.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <select
-                        className="bg-transparent text-[12px]"
-                        value={r.timing}
-                        onChange={(e) =>
-                          updateResource(r.id, {
-                            timing: e.target
-                              .value as TechnicalResource["timing"],
-                          })
-                        }
-                      >
-                        {TIMING_OPTIONS.map((b) => (
-                          <option key={b.value} value={b.value}>
-                            {b.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <select
-                        className="bg-transparent text-[12px]"
-                        value={r.frequency}
-                        onChange={(e) =>
-                          updateResource(r.id, {
-                            frequency: e.target
-                              .value as TechnicalResource["frequency"],
-                          })
-                        }
-                      >
-                        {FREQUENCY_OPTIONS.map((b) => (
-                          <option key={b.value} value={b.value}>
-                            {b.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <input
-                        className="w-24 bg-transparent outline-none"
-                        value={r.driverCode ?? ""}
-                        placeholder="Código"
-                        onChange={(e) =>
-                          updateResource(r.id, {
-                            driverCode: e.target.value || undefined,
-                          })
-                        }
-                      />
-                    </td>
-                    <td className="sticky-action">
-                      <button
-                        type="button"
-                        title="Eliminar concepto"
-                        aria-label={`Eliminar ${r.name || "concepto"}`}
-                        className="inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1 text-[12px] font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
-                        onClick={() => removeResource(r.id)}
-                      >
-                        <Trash2 size={14} strokeWidth={1.75} />
-                        Eliminar
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                project.resources.map((r) => {
+                  const editing = editingIds.has(r.id);
+                  const lineCurrency = resourceCurrency(
+                    r.currency,
+                    project.currency || "USD",
+                  );
+                  const typeLabel =
+                    TYPE_OPTIONS.find((o) => o.value === r.behavior)?.label ??
+                    r.behavior;
+                  const freqLabel =
+                    FREQUENCY_OPTIONS.find((o) => o.value === r.frequency)
+                      ?.label ?? r.frequency;
+
+                  return (
+                    <tr key={r.id}>
+                      <td className="freeze-col min-w-[160px]">
+                        {editing ? (
+                          <input
+                            className="field w-full min-w-[140px]"
+                            value={r.name}
+                            onChange={(e) =>
+                              updateResource(r.id, { name: e.target.value })
+                            }
+                          />
+                        ) : (
+                          <span>{r.name || "—"}</span>
+                        )}
+                      </td>
+                      <td className="min-w-[120px]">
+                        {editing ? (
+                          <input
+                            className="field w-full min-w-[100px]"
+                            value={r.category}
+                            onChange={(e) =>
+                              updateResource(r.id, {
+                                category: e.target.value,
+                              })
+                            }
+                          />
+                        ) : (
+                          <span>{r.category || "—"}</span>
+                        )}
+                      </td>
+                      <td>
+                        {editing ? (
+                          <select
+                            className="field"
+                            value={lineCurrency}
+                            onChange={(e) =>
+                              updateResource(r.id, {
+                                currency: e.target
+                                  .value as ProjectCurrency,
+                              })
+                            }
+                          >
+                            {CURRENCY_OPTIONS.map((c) => (
+                              <option key={c.value} value={c.value}>
+                                {c.value}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span>{lineCurrency}</span>
+                        )}
+                      </td>
+                      <td>
+                        {editing ? (
+                          <input
+                            className="field w-24"
+                            value={r.unit}
+                            onChange={(e) =>
+                              updateResource(r.id, { unit: e.target.value })
+                            }
+                          />
+                        ) : (
+                          <span>{r.unit || "—"}</span>
+                        )}
+                      </td>
+                      <td>
+                        {editing ? (
+                          <input
+                            type="number"
+                            min={0}
+                            className="field w-24 text-right"
+                            value={r.estimatedQuantity || ""}
+                            onChange={(e) =>
+                              updateResource(r.id, {
+                                estimatedQuantity: Number(e.target.value || 0),
+                              })
+                            }
+                          />
+                        ) : (
+                          <span className="tabular-nums">
+                            {r.estimatedQuantity || "—"}
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        {editing ? (
+                          <input
+                            type="number"
+                            min={0}
+                            className="field w-28 text-right"
+                            value={r.unitCostEstimate || ""}
+                            onChange={(e) =>
+                              updateResource(r.id, {
+                                unitCostEstimate: Number(e.target.value || 0),
+                              })
+                            }
+                          />
+                        ) : (
+                          <span className="tabular-nums">
+                            {formatMoney(r.unitCostEstimate, lineCurrency)}
+                          </span>
+                        )}
+                      </td>
+                      <td>
+                        {editing ? (
+                          <select
+                            className="field"
+                            value={r.frequency}
+                            onChange={(e) =>
+                              updateResource(r.id, {
+                                frequency: e.target
+                                  .value as TechnicalResource["frequency"],
+                                timing:
+                                  e.target.value === "one_time"
+                                    ? "one_time"
+                                    : "recurring",
+                              })
+                            }
+                          >
+                            {FREQUENCY_OPTIONS.map((b) => (
+                              <option key={b.value} value={b.value}>
+                                {b.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span>{freqLabel}</span>
+                        )}
+                      </td>
+                      <td>
+                        {editing ? (
+                          <select
+                            className="field"
+                            value={r.behavior}
+                            onChange={(e) =>
+                              updateResource(r.id, {
+                                behavior: e.target
+                                  .value as TechnicalResource["behavior"],
+                              })
+                            }
+                          >
+                            {TYPE_OPTIONS.map((b) => (
+                              <option key={b.value} value={b.value}>
+                                {b.label}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span>{typeLabel}</span>
+                        )}
+                      </td>
+                      <td className="sticky-action">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 text-[12px] text-[var(--color-accent)]"
+                            onClick={() => toggleEdit(r.id)}
+                          >
+                            <Pencil size={14} strokeWidth={1.75} />
+                            {editing ? "Listo" : "Modificar"}
+                          </button>
+                          <button
+                            type="button"
+                            className="inline-flex items-center gap-1 text-[12px] text-[var(--color-danger)]"
+                            onClick={() => removeResource(r.id)}
+                          >
+                            <Trash2 size={14} strokeWidth={1.75} />
+                            Eliminar
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

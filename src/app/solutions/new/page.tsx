@@ -62,6 +62,7 @@ export default function NewSolutionPage() {
       const project = blueprintToProject(data.blueprint);
       project.resources = project.resources.map((r) => ({
         ...r,
+        currency: r.currency === "COP" ? "COP" : "USD",
         estimatedQuantity: 0,
         unitCostEstimate: 0,
       }));

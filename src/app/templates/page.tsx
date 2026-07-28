@@ -53,11 +53,10 @@ export default function ProjectsPage() {
                   <th>Cliente</th>
                   <th>Oportunidad</th>
                   <th>Industria</th>
-                  <th>Moneda</th>
                   <th>Costeo</th>
                   <th>Pricing</th>
                   <th>Actualizado</th>
-                  <th></th>
+                  <th className="sticky-action">Acción</th>
                 </tr>
               </thead>
               <tbody>
@@ -72,7 +71,6 @@ export default function ProjectsPage() {
                       <td>{item.clientName || "—"}</td>
                       <td>{item.opportunityName || "—"}</td>
                       <td>{item.industry || "—"}</td>
-                      <td>{item.currency || "USD"}</td>
                       <td className="text-[12px] text-[var(--color-ink-muted)]">
                         {costing.ok ? "OK" : "Pendiente"}
                       </td>
@@ -82,7 +80,7 @@ export default function ProjectsPage() {
                       <td className="text-[12px] text-[var(--color-ink-muted)]">
                         {new Date(item.updatedAt).toLocaleString()}
                       </td>
-                      <td>
+                      <td className="sticky-action">
                         <div className="flex gap-3">
                           <Link
                             href={`/templates/${item.id}`}
@@ -95,6 +93,15 @@ export default function ProjectsPage() {
                             type="button"
                             className="text-[12px] text-[var(--color-danger)]"
                             onClick={() => {
+                              const label = item.title.trim() || "este proyecto";
+                              if (
+                                typeof window !== "undefined" &&
+                                !window.confirm(
+                                  `¿Eliminar el proyecto «${label}»?`,
+                                )
+                              ) {
+                                return;
+                              }
                               deleteProject(item.id);
                               refresh();
                             }}

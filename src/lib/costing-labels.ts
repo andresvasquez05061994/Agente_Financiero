@@ -61,10 +61,21 @@ export const INDUSTRY_OPTIONS = [
   { value: "auto_insurance_us", label: "Seguros de vehículos (EE.UU.)" },
 ] as const;
 
+/** Tipo de costo en la grilla (mapea a behavior). */
+export const TYPE_OPTIONS = BEHAVIOR_OPTIONS;
+
 export function labelBehavior(v: CostBehavior): string {
   return BEHAVIOR_OPTIONS.find((o) => o.value === v)?.label ?? v;
 }
 
 export function labelNature(v: CostNature): string {
   return NATURE_OPTIONS.find((o) => o.value === v)?.label ?? v;
+}
+
+export function resourceCurrency(
+  currency: string | undefined | null,
+  fallback: ProjectCurrency = "USD",
+): ProjectCurrency {
+  if (currency === "COP" || currency === "USD") return currency;
+  return fallback;
 }

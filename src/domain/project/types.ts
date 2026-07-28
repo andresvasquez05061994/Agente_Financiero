@@ -2,9 +2,15 @@ import type {
   IndustryCode,
   PricingConfigInput,
 } from "@/domain/types";
-import type { SolutionBlueprint } from "@/domain/solution-intake/types";
+import type {
+  SolutionBlueprint,
+  TechnicalResource,
+} from "@/domain/solution-intake/types";
 import { assessArchitectureCoverage } from "@/domain/solution-intake/architecture-coverage";
-import type { ProjectCurrency } from "@/lib/costing-labels";
+import {
+  resourceCurrency,
+  type ProjectCurrency,
+} from "@/lib/costing-labels";
 
 /** Proyecto de consultoría: solo datos ingresados o confirmados por el usuario. */
 export interface UserProject {
@@ -13,7 +19,7 @@ export interface UserProject {
   clientName: string;
   opportunityName: string;
   industry: IndustryCode | "";
-  /** Moneda de trabajo del modelo de costeo/pricing. */
+  /** Fallback legacy; la moneda operativa vive en cada concepto. */
   currency: ProjectCurrency;
   useCase: string;
   segment: string;
@@ -38,6 +44,38 @@ export interface ProjectValidation {
   ok: boolean;
   errors: string[];
   warnings: string[];
+}
+
+export function normalizeResource(
+  r: TechnicalResource,
+  fallback: ProjectCurrency = "USD",
+): TechnicalResource {
+  return {
+    ...r,
+    currency: resourceCurrency(r.currency, fallback),
+    name: r.name ?? "",
+    category: r.category ?? "",
+    unit: r.unit ?? "",
+    estimatedQuantity: Number(r.estimatedQuantity) || 0,
+    unitCostEstimate: Number(r.unitCostEstimate) || 0,
+  };
+}
+
+export function projectCurrencies(project: UserProject): ProjectCurrency[] {
+  const set = new Set(
+    project.resources.map((r) =>
+      resourceCurrency(r.currency, project.currency || "USD"),
+    ),
+  );
+  return Array.from(set);
+}
+
+/** Moneda consolidada si todos los conceptos coinciden. */
+export function consolidatedCurrency(
+  project: UserProject,
+): ProjectCurrency | null {
+  const currencies = projectCurrencies(project);
+  return currencies.length === 1 ? currencies[0]! : null;
 }
 
 export function createBlankProject(partial?: Partial<UserProject>): UserProject {
@@ -86,12 +124,14 @@ export function blueprintToProject(blueprint: SolutionBlueprint): UserProject {
     sourceUrl: blueprint.sourceUrl,
     analysisMode: blueprint.analysisMode,
     technicalCapabilities: blueprint.technicalCapabilities,
-    resources: blueprint.resources.map((r) => ({
-      ...r,
-      // La IA solo propone estructura; montos quedan en 0 hasta captura del usuario
-      estimatedQuantity: r.estimatedQuantity,
-      unitCostEstimate: r.unitCostEstimate,
-    })),
+    resources: blueprint.resources.map((r) =>
+      normalizeResource({
+        ...r,
+        estimatedQuantity: r.estimatedQuantity,
+        unitCostEstimate: r.unitCostEstimate,
+        currency: r.currency ?? "USD",
+      }),
+    ),
     drivers: blueprint.drivers,
     assumptions: blueprint.assumptions,
     risks: blueprint.risks,
@@ -109,19 +149,33 @@ export function validateProjectForCosting(project: UserProject): ProjectValidati
   if (!project.title.trim()) errors.push("Indica el nombre del proyecto.");
   if (!project.clientName.trim()) errors.push("Indica el cliente.");
   if (!project.industry) errors.push("Selecciona la industria.");
-  if (!project.currency) errors.push("Selecciona la moneda (USD o COP).");
   if (!project.resources.length) {
-    errors.push("Agrega al menos un recurso de costo.");
+    errors.push("Agrega al menos un concepto de costo.");
   }
 
   for (const r of project.resources) {
-    if (!r.name.trim()) errors.push("Hay recursos sin nombre.");
-    if (!r.unit.trim()) errors.push(`Recurso "${r.name || "sin nombre"}": falta unidad.`);
-    if (r.estimatedQuantity <= 0) {
-      errors.push(`Recurso "${r.name}": cantidad requerida.`);
+    const label = r.name.trim() || "sin nombre";
+    if (!r.name.trim()) errors.push("Hay conceptos sin nombre.");
+    if (!r.category.trim()) {
+      errors.push(`Concepto "${label}": falta categoría.`);
     }
-    if (r.unitCostEstimate < 0) {
-      errors.push(`Recurso "${r.name}": costo unitario inválido.`);
+    if (!resourceCurrency(r.currency, project.currency || "USD")) {
+      errors.push(`Concepto "${label}": falta moneda.`);
+    }
+    if (!r.unit.trim()) {
+      errors.push(`Concepto "${label}": falta unidad de medida.`);
+    }
+    if (r.estimatedQuantity <= 0) {
+      errors.push(`Concepto "${label}": unidades deben ser > 0.`);
+    }
+    if (r.unitCostEstimate <= 0) {
+      errors.push(`Concepto "${label}": costo debe ser > 0.`);
+    }
+    if (!r.frequency) {
+      errors.push(`Concepto "${label}": falta frecuencia.`);
+    }
+    if (!r.behavior) {
+      errors.push(`Concepto "${label}": falta tipo.`);
     }
   }
 
@@ -148,6 +202,12 @@ export function validateProjectForPricing(project: UserProject): ProjectValidati
   const base = validateProjectForCosting(project);
   const errors = [...base.errors];
   const warnings = [...base.warnings];
+
+  if (project.resources.length && !consolidatedCurrency(project)) {
+    errors.push(
+      "Los conceptos deben compartir la misma moneda para pricing consolidado.",
+    );
+  }
 
   if (!project.pricing) {
     errors.push("Define pricing (método, volumen, margen).");

@@ -8,7 +8,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { MetricStrip } from "@/components/ui/metric-strip";
 import { Panel } from "@/components/ui/panel";
 import type { UserProject } from "@/domain/project/types";
-import { validateProjectForPricing } from "@/domain/project/types";
+import {
+  consolidatedCurrency,
+  validateProjectForPricing,
+} from "@/domain/project/types";
 import {
   projectToCostLines,
   projectToDrivers,
@@ -19,7 +22,10 @@ import { formatMoney, formatPct } from "@/lib/utils";
 export default function PricingPage() {
   const [project, setProject] = useState<UserProject | null>(null);
   const validation = project ? validateProjectForPricing(project) : null;
-  const currency = project?.currency || "USD";
+  const currency =
+    (project ? consolidatedCurrency(project) : null) ||
+    project?.currency ||
+    "USD";
 
   const computed = useMemo(() => {
     if (!project || !validation?.ok || !project.pricing) return null;

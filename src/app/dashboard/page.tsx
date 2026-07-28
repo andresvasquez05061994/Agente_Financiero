@@ -6,7 +6,11 @@ import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel } from "@/components/ui/panel";
-import { listProjects, setActiveProjectId } from "@/domain/project/storage";
+import {
+  deleteProject,
+  listProjects,
+  setActiveProjectId,
+} from "@/domain/project/storage";
 import type { UserProject } from "@/domain/project/types";
 import {
   validateProjectForCosting,
@@ -16,9 +20,25 @@ import {
 export default function DashboardPage() {
   const [projects, setProjects] = useState<UserProject[]>([]);
 
-  useEffect(() => {
+  function refresh() {
     setProjects(listProjects());
+  }
+
+  useEffect(() => {
+    refresh();
   }, []);
+
+  function onDelete(p: UserProject) {
+    const label = p.title.trim() || "este proyecto";
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(`¿Eliminar el proyecto «${label}»?`)
+    ) {
+      return;
+    }
+    deleteProject(p.id);
+    refresh();
+  }
 
   return (
     <AppShell
@@ -45,12 +65,11 @@ export default function DashboardPage() {
                   <th>Cliente</th>
                   <th>Oportunidad</th>
                   <th>Industria</th>
-                  <th>Moneda</th>
                   <th>Conceptos</th>
                   <th>Costeo</th>
                   <th>Pricing</th>
                   <th>Actualizado</th>
-                  <th></th>
+                  <th className="sticky-action">Acción</th>
                 </tr>
               </thead>
               <tbody>
@@ -65,7 +84,6 @@ export default function DashboardPage() {
                       <td>{p.clientName || "—"}</td>
                       <td>{p.opportunityName || "—"}</td>
                       <td>{p.industry || "—"}</td>
-                      <td>{p.currency || "USD"}</td>
                       <td className="numeric">{p.resources.length}</td>
                       <td className="text-[12px] text-[var(--color-ink-muted)]">
                         {costing.ok ? "OK" : "Pendiente"}
@@ -76,14 +94,23 @@ export default function DashboardPage() {
                       <td className="text-[12px] text-[var(--color-ink-muted)]">
                         {new Date(p.updatedAt).toLocaleString()}
                       </td>
-                      <td>
-                        <Link
-                          href={`/templates/${p.id}`}
-                          className="text-[12px] text-[var(--color-accent)] underline-offset-2 hover:underline"
-                          onClick={() => setActiveProjectId(p.id)}
-                        >
-                          Abrir
-                        </Link>
+                      <td className="sticky-action">
+                        <div className="flex items-center gap-3">
+                          <Link
+                            href={`/templates/${p.id}`}
+                            className="text-[12px] text-[var(--color-accent)] underline-offset-2 hover:underline"
+                            onClick={() => setActiveProjectId(p.id)}
+                          >
+                            Abrir
+                          </Link>
+                          <button
+                            type="button"
+                            className="text-[12px] text-[var(--color-danger)]"
+                            onClick={() => onDelete(p)}
+                          >
+                            Eliminar
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
