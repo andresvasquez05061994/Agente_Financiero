@@ -37,18 +37,14 @@ export const FREQUENCY_OPTIONS: Array<{ value: Frequency; label: string }> = [
   { value: "per_contract", label: "Por contrato" },
 ];
 
+/** Métodos con UI completa en el editor de proyecto (v1). */
 export const PRICING_METHOD_OPTIONS: Array<{
   value: PricingMethod;
   label: string;
 }> = [
-  { value: "cost_plus", label: "Cost-plus (markup)" },
+  { value: "cost_plus", label: "Cost-plus" },
   { value: "target_margin", label: "Margen objetivo" },
   { value: "hybrid_fixed_variable", label: "Híbrido fijo + variable" },
-  { value: "volume", label: "Por volumen" },
-  { value: "package", label: "Por paquete" },
-  { value: "sla", label: "Por SLA" },
-  { value: "complexity", label: "Por complejidad" },
-  { value: "risk", label: "Por riesgo" },
 ];
 
 export const CURRENCY_OPTIONS: Array<{

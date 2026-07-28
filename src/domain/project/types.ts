@@ -159,7 +159,7 @@ export function validateProjectForPricing(project: UserProject): ProjectValidati
       project.pricing.method === "cost_plus" &&
       (project.pricing.markup == null || project.pricing.markup < 0)
     ) {
-      errors.push("Markup requerido para cost-plus.");
+      errors.push("Markup requerido.");
     }
     if (
       project.pricing.method === "target_margin" &&
@@ -168,6 +168,17 @@ export function validateProjectForPricing(project: UserProject): ProjectValidati
         project.pricing.targetMargin >= 1)
     ) {
       errors.push("Margen objetivo inválido (0–1).");
+    }
+    if (project.pricing.method === "hybrid_fixed_variable") {
+      if (project.pricing.fixedFee == null || project.pricing.fixedFee < 0) {
+        errors.push("Fee fijo requerido.");
+      }
+      if (
+        project.pricing.variableRate == null ||
+        project.pricing.variableRate < 0
+      ) {
+        errors.push("Tarifa variable requerida.");
+      }
     }
   }
 

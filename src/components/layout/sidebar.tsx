@@ -8,11 +8,7 @@ import {
   Sparkles,
   Calculator,
   BadgeDollarSign,
-  GitCompareArrows,
   Table2,
-  FolderOpen,
-  ShieldCheck,
-  Settings,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -20,14 +16,10 @@ import { cn } from "@/lib/utils";
 const nav: Array<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "/dashboard", label: "Workspace", icon: LayoutDashboard },
   { href: "/solutions/new", label: "Nuevo proyecto", icon: Sparkles },
-  { href: "/templates", label: "Plantillas", icon: Library },
-  { href: "/costing", label: "Costing", icon: Calculator },
+  { href: "/templates", label: "Proyectos", icon: Library },
+  { href: "/costing", label: "Costeo", icon: Calculator },
   { href: "/pricing", label: "Pricing", icon: BadgeDollarSign },
-  { href: "/scenarios", label: "Escenarios", icon: GitCompareArrows },
   { href: "/commercial-tables", label: "Tablas comerciales", icon: Table2 },
-  { href: "/documents", label: "Documentos", icon: FolderOpen },
-  { href: "/approvals", label: "Aprobaciones", icon: ShieldCheck },
-  { href: "/admin", label: "Administración", icon: Settings },
 ];
 
 export function Sidebar() {

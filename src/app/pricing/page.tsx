@@ -128,14 +128,6 @@ export default function PricingPage() {
                     {formatMoney(computed.cost.totalCost, currency)}
                   </dd>
                 </div>
-                {computed.pricing.requiresApproval ? (
-                  <div className="flex justify-between">
-                    <dt className="text-[var(--color-ink-muted)]">Estado</dt>
-                    <dd className="text-[var(--color-warning)]">
-                      Requiere aprobación
-                    </dd>
-                  </div>
-                ) : null}
               </dl>
               <div className="mt-4">
                 <Link

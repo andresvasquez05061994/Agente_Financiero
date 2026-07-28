@@ -9,7 +9,7 @@ import { ProjectEditor } from "@/components/projects/project-editor";
 import { getProject, setActiveProjectId } from "@/domain/project/storage";
 import type { UserProject } from "@/domain/project/types";
 
-export default function TemplateEditorPage() {
+export default function ProjectEditorPage() {
   const params = useParams<{ id: string }>();
   const [project, setProject] = useState<UserProject | null>(null);
   const [missing, setMissing] = useState(false);
@@ -26,7 +26,7 @@ export default function TemplateEditorPage() {
 
   if (missing) {
     return (
-      <AppShell title="Plantilla no encontrada">
+      <AppShell title="Proyecto no encontrado">
         <p className="text-[13px] text-[var(--color-ink-muted)]">
           <Link href="/solutions/new" className="text-[var(--color-accent)]">
             Crear proyecto
@@ -38,7 +38,7 @@ export default function TemplateEditorPage() {
 
   if (!project) {
     return (
-      <AppShell title="Plantilla">
+      <AppShell title="Proyecto">
         <p className="text-[13px] text-[var(--color-ink-muted)]">Cargando…</p>
       </AppShell>
     );
@@ -46,7 +46,7 @@ export default function TemplateEditorPage() {
 
   return (
     <AppShell
-      title={project.title || "Plantilla"}
+      title={project.title || "Proyecto"}
       actions={
         <>
           <Link href="/costing">
@@ -54,6 +54,9 @@ export default function TemplateEditorPage() {
           </Link>
           <Link href="/pricing">
             <Button variant="secondary">Pricing</Button>
+          </Link>
+          <Link href="/commercial-tables">
+            <Button variant="secondary">Tablas</Button>
           </Link>
         </>
       }

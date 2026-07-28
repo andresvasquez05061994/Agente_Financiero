@@ -12,8 +12,12 @@ import {
   setActiveProjectId,
 } from "@/domain/project/storage";
 import type { UserProject } from "@/domain/project/types";
+import {
+  validateProjectForCosting,
+  validateProjectForPricing,
+} from "@/domain/project/types";
 
-export default function TemplatesPage() {
+export default function ProjectsPage() {
   const [items, setItems] = useState<UserProject[]>([]);
 
   function refresh() {
@@ -26,19 +30,18 @@ export default function TemplatesPage() {
 
   return (
     <AppShell
-      title="Plantillas"
+      title="Proyectos"
       actions={
         <Link href="/solutions/new">
-          <Button>Nueva</Button>
+          <Button>Nuevo</Button>
         </Link>
       }
     >
       {!items.length ? (
         <EmptyState
-          title="Sin plantillas"
-          description="Sin registros."
+          title="Sin proyectos"
           actionHref="/solutions/new"
-          actionLabel="Nueva plantilla"
+          actionLabel="Nuevo proyecto"
         />
       ) : (
         <Panel>
@@ -48,55 +51,61 @@ export default function TemplatesPage() {
                 <tr>
                   <th>Proyecto</th>
                   <th>Cliente</th>
+                  <th>Oportunidad</th>
                   <th>Industria</th>
-                  <th>Origen</th>
-                  <th>Conceptos</th>
+                  <th>Moneda</th>
+                  <th>Costeo</th>
+                  <th>Pricing</th>
                   <th>Actualizado</th>
                   <th></th>
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <td className="freeze-col font-medium">
-                      {item.title || "Sin título"}
-                    </td>
-                    <td>{item.clientName || "—"}</td>
-                    <td>{item.industry || "—"}</td>
-                    <td className="text-[12px] text-[var(--color-ink-muted)]">
-                      {item.sourceType === "url"
-                        ? "URL"
-                        : item.sourceType === "blank"
-                          ? "Manual"
-                          : "Prompt"}
-                    </td>
-                    <td className="numeric">{item.resources.length}</td>
-                    <td className="text-[12px] text-[var(--color-ink-muted)]">
-                      {new Date(item.updatedAt).toLocaleString()}
-                    </td>
-                    <td>
-                      <div className="flex gap-3">
-                        <Link
-                          href={`/templates/${item.id}`}
-                          className="text-[12px] text-[var(--color-accent)] underline-offset-2 hover:underline"
-                          onClick={() => setActiveProjectId(item.id)}
-                        >
-                          Editar
-                        </Link>
-                        <button
-                          type="button"
-                          className="text-[12px] text-[var(--color-danger)]"
-                          onClick={() => {
-                            deleteProject(item.id);
-                            refresh();
-                          }}
-                        >
-                          Eliminar
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {items.map((item) => {
+                  const costing = validateProjectForCosting(item);
+                  const pricing = validateProjectForPricing(item);
+                  return (
+                    <tr key={item.id}>
+                      <td className="freeze-col font-medium">
+                        {item.title || "Sin título"}
+                      </td>
+                      <td>{item.clientName || "—"}</td>
+                      <td>{item.opportunityName || "—"}</td>
+                      <td>{item.industry || "—"}</td>
+                      <td>{item.currency || "USD"}</td>
+                      <td className="text-[12px] text-[var(--color-ink-muted)]">
+                        {costing.ok ? "OK" : "Pendiente"}
+                      </td>
+                      <td className="text-[12px] text-[var(--color-ink-muted)]">
+                        {pricing.ok ? "OK" : "Pendiente"}
+                      </td>
+                      <td className="text-[12px] text-[var(--color-ink-muted)]">
+                        {new Date(item.updatedAt).toLocaleString()}
+                      </td>
+                      <td>
+                        <div className="flex gap-3">
+                          <Link
+                            href={`/templates/${item.id}`}
+                            className="text-[12px] text-[var(--color-accent)] underline-offset-2 hover:underline"
+                            onClick={() => setActiveProjectId(item.id)}
+                          >
+                            Abrir
+                          </Link>
+                          <button
+                            type="button"
+                            className="text-[12px] text-[var(--color-danger)]"
+                            onClick={() => {
+                              deleteProject(item.id);
+                              refresh();
+                            }}
+                          >
+                            Eliminar
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

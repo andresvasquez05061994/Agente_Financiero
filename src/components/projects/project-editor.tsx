@@ -60,6 +60,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
     currency: initial.currency === "COP" ? "COP" : "USD",
   });
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const currency = project.currency || "USD";
 
@@ -159,13 +160,20 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
         drivers: imported.drivers,
         assumptions: imported.assumptions,
       });
-    } catch {
-      /* ignore */
+      setImportError(null);
+    } catch (e) {
+      setImportError(e instanceof Error ? e.message : "Error al importar Excel.");
     }
   }
 
+  const pricingMethod = ensurePricing().method;
+
   return (
     <div className="space-y-4">
+      {importError ? (
+        <p className="text-[13px] text-[var(--color-danger)]">{importError}</p>
+      ) : null}
+
       <Panel
         title="Proyecto"
         actions={
@@ -202,7 +210,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
               className="field"
               value={project.title}
               onChange={(e) => patch({ title: e.target.value })}
-              placeholder="Ej. Modelo comercial cliente X"
+              placeholder="Nombre del proyecto"
             />
           </Field>
           <Field label="Cliente *">
@@ -210,7 +218,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
               className="field"
               value={project.clientName}
               onChange={(e) => patch({ clientName: e.target.value })}
-              placeholder="Razón social / nombre comercial"
+              placeholder="Cliente"
             />
           </Field>
           <Field label="Oportunidad">
@@ -218,7 +226,7 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
               className="field"
               value={project.opportunityName}
               onChange={(e) => patch({ opportunityName: e.target.value })}
-              placeholder="Nombre interno de la oportunidad"
+              placeholder="Oportunidad"
             />
           </Field>
           <Field label="Industria *">
@@ -274,7 +282,6 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
                 className="field min-h-[88px]"
                 value={project.description}
                 onChange={(e) => patch({ description: e.target.value })}
-                placeholder="Describe el alcance con hechos del proyecto"
               />
             </Field>
           </div>
@@ -506,33 +513,33 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
         </div>
       </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel
-          title="Drivers"
-          actions={
-            <Button
-              variant="secondary"
-              onClick={() =>
-                patch({
-                  drivers: [
-                    ...project.drivers,
-                    {
-                      id: `d-${Date.now()}`,
-                      code: "",
-                      label: "",
-                      unit: "",
-                      quantity: 0,
-                      source: "",
-                      owner: "",
-                    },
-                  ],
-                })
-              }
-            >
-              + Driver
-            </Button>
-          }
-        >
+      <Panel
+        title="Drivers"
+        actions={
+          <Button
+            variant="secondary"
+            onClick={() =>
+              patch({
+                drivers: [
+                  ...project.drivers,
+                  {
+                    id: `d-${Date.now()}`,
+                    code: "",
+                    label: "",
+                    unit: "",
+                    quantity: 0,
+                    source: "",
+                    owner: "",
+                  },
+                ],
+              })
+            }
+          >
+            + Driver
+          </Button>
+        }
+      >
+        <div className="overflow-auto">
           <table className="meridian-table">
             <thead>
               <tr>
@@ -544,197 +551,249 @@ export function ProjectEditor({ initial }: { initial: UserProject }) {
               </tr>
             </thead>
             <tbody>
-              {project.drivers.map((d) => (
-                <tr key={d.id}>
-                  <td>
-                    <input
-                      className="w-24 bg-transparent outline-none"
-                      value={d.code}
-                      onChange={(e) =>
-                        patch({
-                          drivers: project.drivers.map((x) =>
-                            x.id === d.id ? { ...x, code: e.target.value } : x,
-                          ),
-                        })
-                      }
-                    />
-                  </td>
-                  <td>
-                    <input
-                      className="w-full bg-transparent outline-none"
-                      value={d.label}
-                      onChange={(e) =>
-                        patch({
-                          drivers: project.drivers.map((x) =>
-                            x.id === d.id ? { ...x, label: e.target.value } : x,
-                          ),
-                        })
-                      }
-                    />
-                  </td>
-                  <td>
-                    <input
-                      className="w-20 bg-transparent outline-none"
-                      value={d.unit}
-                      onChange={(e) =>
-                        patch({
-                          drivers: project.drivers.map((x) =>
-                            x.id === d.id ? { ...x, unit: e.target.value } : x,
-                          ),
-                        })
-                      }
-                    />
-                  </td>
-                  <td>
-                    <input
-                      type="number"
-                      className="w-24 bg-transparent text-right outline-none"
-                      value={d.quantity || ""}
-                      placeholder="—"
-                      onChange={(e) =>
-                        patch({
-                          drivers: project.drivers.map((x) =>
-                            x.id === d.id
-                              ? { ...x, quantity: Number(e.target.value || 0) }
-                              : x,
-                          ),
-                        })
-                      }
-                    />
-                  </td>
-                  <td className="sticky-action">
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1 text-[12px] text-[var(--color-danger)]"
-                      onClick={() =>
-                        patch({
-                          drivers: project.drivers.filter((x) => x.id !== d.id),
-                        })
-                      }
-                    >
-                      <Trash2 size={14} />
-                      Eliminar
-                    </button>
+              {!project.drivers.length ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="py-6 text-center text-[13px] text-[var(--color-ink-muted)]"
+                  >
+                    Sin drivers.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                project.drivers.map((d) => (
+                  <tr key={d.id}>
+                    <td>
+                      <input
+                        className="min-w-[100px] bg-transparent outline-none"
+                        value={d.code}
+                        onChange={(e) =>
+                          patch({
+                            drivers: project.drivers.map((x) =>
+                              x.id === d.id ? { ...x, code: e.target.value } : x,
+                            ),
+                          })
+                        }
+                      />
+                    </td>
+                    <td className="min-w-[180px]">
+                      <input
+                        className="w-full min-w-[160px] bg-transparent outline-none"
+                        value={d.label}
+                        onChange={(e) =>
+                          patch({
+                            drivers: project.drivers.map((x) =>
+                              x.id === d.id
+                                ? { ...x, label: e.target.value }
+                                : x,
+                            ),
+                          })
+                        }
+                      />
+                    </td>
+                    <td>
+                      <input
+                        className="min-w-[80px] bg-transparent outline-none"
+                        value={d.unit}
+                        onChange={(e) =>
+                          patch({
+                            drivers: project.drivers.map((x) =>
+                              x.id === d.id ? { ...x, unit: e.target.value } : x,
+                            ),
+                          })
+                        }
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        className="field w-28 text-right"
+                        value={d.quantity || ""}
+                        onChange={(e) =>
+                          patch({
+                            drivers: project.drivers.map((x) =>
+                              x.id === d.id
+                                ? {
+                                    ...x,
+                                    quantity: Number(e.target.value || 0),
+                                  }
+                                : x,
+                            ),
+                          })
+                        }
+                      />
+                    </td>
+                    <td className="sticky-action">
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1 text-[12px] text-[var(--color-danger)]"
+                        onClick={() =>
+                          patch({
+                            drivers: project.drivers.filter(
+                              (x) => x.id !== d.id,
+                            ),
+                          })
+                        }
+                        aria-label="Eliminar driver"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
-        </Panel>
+        </div>
+      </Panel>
 
-        <Panel title="Pricing">
-          <div className="grid gap-3">
-            <Field label="Método">
-              <select
+      <Panel title="Pricing">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <Field label="Método">
+            <select
+              className="field"
+              value={pricingMethod}
+              onChange={(e) =>
+                patchPricing({
+                  method: e.target.value as PricingConfigInput["method"],
+                })
+              }
+            >
+              {PRICING_METHOD_OPTIONS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Volumen *">
+            <input
+              type="number"
+              className="field"
+              value={ensurePricing().expectedVolume || ""}
+              onChange={(e) =>
+                patchPricing({
+                  expectedVolume: Number(e.target.value || 0),
+                })
+              }
+            />
+          </Field>
+          <Field label="Meses contrato">
+            <input
+              type="number"
+              className="field"
+              value={ensurePricing().contractMonths ?? ""}
+              onChange={(e) =>
+                patchPricing({
+                  contractMonths: Number(e.target.value || 0),
+                })
+              }
+            />
+          </Field>
+
+          {pricingMethod === "cost_plus" ? (
+            <Field label="Markup *">
+              <input
+                type="number"
+                step="0.01"
                 className="field"
-                value={ensurePricing().method}
+                value={ensurePricing().markup ?? ""}
                 onChange={(e) =>
                   patchPricing({
-                    method: e.target.value as PricingConfigInput["method"],
+                    markup:
+                      e.target.value === ""
+                        ? undefined
+                        : Number(e.target.value),
                   })
                 }
-              >
-                {PRICING_METHOD_OPTIONS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+              />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Volumen esperado *">
-                <input
-                  type="number"
-                  className="field"
-                  value={ensurePricing().expectedVolume || ""}
-                  placeholder="—"
-                  onChange={(e) =>
-                    patchPricing({
-                      expectedVolume: Number(e.target.value || 0),
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Meses contrato">
-                <input
-                  type="number"
-                  className="field"
-                  value={ensurePricing().contractMonths ?? ""}
-                  placeholder="—"
-                  onChange={(e) =>
-                    patchPricing({
-                      contractMonths: Number(e.target.value || 0),
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Markup (cost-plus)">
-                <input
-                  type="number"
-                  step="0.01"
-                  className="field"
-                  value={ensurePricing().markup ?? ""}
-                  placeholder="ej. 0.30"
-                  onChange={(e) =>
-                    patchPricing({
-                      markup:
-                        e.target.value === ""
-                          ? undefined
-                          : Number(e.target.value),
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Margen objetivo">
-                <input
-                  type="number"
-                  step="0.01"
-                  className="field"
-                  value={ensurePricing().targetMargin ?? ""}
-                  placeholder="ej. 0.35"
-                  onChange={(e) =>
-                    patchPricing({
-                      targetMargin:
-                        e.target.value === ""
-                          ? undefined
-                          : Number(e.target.value),
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Piso de margen">
-                <input
-                  type="number"
-                  step="0.01"
-                  className="field"
-                  value={ensurePricing().marginFloor || ""}
-                  placeholder="ej. 0.20"
-                  onChange={(e) =>
-                    patchPricing({
-                      marginFloor: Number(e.target.value || 0),
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Techo descuento">
-                <input
-                  type="number"
-                  step="0.01"
-                  className="field"
-                  value={ensurePricing().discountCeiling || ""}
-                  placeholder="ej. 0.10"
-                  onChange={(e) =>
-                    patchPricing({
-                      discountCeiling: Number(e.target.value || 0),
-                    })
-                  }
-                />
-              </Field>
-            </div>
-          </div>
-        </Panel>
-      </div>
+          ) : null}
 
+          {pricingMethod === "target_margin" ? (
+            <Field label="Margen objetivo *">
+              <input
+                type="number"
+                step="0.01"
+                className="field"
+                value={ensurePricing().targetMargin ?? ""}
+                onChange={(e) =>
+                  patchPricing({
+                    targetMargin:
+                      e.target.value === ""
+                        ? undefined
+                        : Number(e.target.value),
+                  })
+                }
+              />
+            </Field>
+          ) : null}
+
+          {pricingMethod === "hybrid_fixed_variable" ? (
+            <>
+              <Field label="Fee fijo *">
+                <input
+                  type="number"
+                  step="0.01"
+                  className="field"
+                  value={ensurePricing().fixedFee ?? ""}
+                  onChange={(e) =>
+                    patchPricing({
+                      fixedFee:
+                        e.target.value === ""
+                          ? undefined
+                          : Number(e.target.value),
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Tarifa variable *">
+                <input
+                  type="number"
+                  step="0.01"
+                  className="field"
+                  value={ensurePricing().variableRate ?? ""}
+                  onChange={(e) =>
+                    patchPricing({
+                      variableRate:
+                        e.target.value === ""
+                          ? undefined
+                          : Number(e.target.value),
+                    })
+                  }
+                />
+              </Field>
+            </>
+          ) : null}
+
+          <Field label="Piso de margen">
+            <input
+              type="number"
+              step="0.01"
+              className="field"
+              value={ensurePricing().marginFloor || ""}
+              onChange={(e) =>
+                patchPricing({
+                  marginFloor: Number(e.target.value || 0),
+                })
+              }
+            />
+          </Field>
+          <Field label="Techo descuento">
+            <input
+              type="number"
+              step="0.01"
+              className="field"
+              value={ensurePricing().discountCeiling || ""}
+              onChange={(e) =>
+                patchPricing({
+                  discountCeiling: Number(e.target.value || 0),
+                })
+              }
+            />
+          </Field>
+        </div>
+      </Panel>
     </div>
   );
 }

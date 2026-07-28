@@ -32,7 +32,6 @@ export default function DashboardPage() {
       {!projects.length ? (
         <EmptyState
           title="Sin proyectos"
-          description="Sin registros."
           actionHref="/solutions/new"
           actionLabel="Nuevo proyecto"
         />
@@ -44,6 +43,7 @@ export default function DashboardPage() {
                 <tr>
                   <th>Proyecto</th>
                   <th>Cliente</th>
+                  <th>Oportunidad</th>
                   <th>Industria</th>
                   <th>Moneda</th>
                   <th>Conceptos</th>
@@ -63,6 +63,7 @@ export default function DashboardPage() {
                         {p.title || "Sin título"}
                       </td>
                       <td>{p.clientName || "—"}</td>
+                      <td>{p.opportunityName || "—"}</td>
                       <td>{p.industry || "—"}</td>
                       <td>{p.currency || "USD"}</td>
                       <td className="numeric">{p.resources.length}</td>
